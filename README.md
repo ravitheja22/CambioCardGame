@@ -1,10 +1,11 @@
 # Cambio card game
 
-The memory card game for 2–6 players. Peek at two cards, swap in lower
+A memory card game for 2–6 players. Peek at two cards, swap in lower
 ones, stick matching cards out of turn, and call **Cambio** when you think
 your hand is lowest. Red kings are **−1**.
 
 **Play:** https://ravitheja22.github.io/CambioCardGame/
+(also hosted as a Muse space named "Cambio" for testing)
 
 ## How to play
 

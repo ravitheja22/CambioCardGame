@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Cambio — the memory card game for 2–6 players. Peek, swap, stick matching cards, and call Cambio when your hand is lowest. Play vs robots or friends by room code.">
-<meta name="cambio-build" content="500eb65ba8ed">
+<meta name="cambio-build" content="5181b0d909af">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1179,13 +1179,30 @@ function slotHtml(v, seat, slot, opts) {
   if (!occ) return `<div class="slot empty ${hl ? "anim-target" : ""}"
     data-slot-seat="${seat}" data-slot="${slot}" aria-label="empty slot"></div>`;
   const pickable = !!opts.pickable;
+  // Flip animation runs ONCE per reveal transition. renderGame rebuilds
+  // innerHTML on every state change, so an unconditional .flipin class
+  // restarted the rotateY animation on every re-render (countdown ticks,
+  // robot events) and the revealed cards blinked/squished instead of
+  // settling face-up. Remember which reveals already flipped.
+  S.flipSeen = S.flipSeen || {};
+  let flipCls = "";
+  if (shown !== null && shown !== undefined) {
+    const fid = ["up", v.phase, v.round, S.peekKey || "", seat, slot, shown].join(":");
+    if (!S.flipSeen[fid]) { S.flipSeen[fid] = 1; flipCls = " flipin"; }
+  } else if (v.phase === "peek" && seat === v.mySeat && (slot === 2 || slot === 3) &&
+             v.peekShown[seat] && !S.peekVisible && !v.peekAcked[seat] &&
+             S.initPeekFlipped === "init-" + v.round) {
+    const fid = ["down", v.round, seat, slot].join(":");
+    if (!S.flipSeen[fid]) { S.flipSeen[fid] = 1; flipCls = " flipin"; }
+  }
   return `<button class="slot ${pickable ? "pickable" : ""} ${flash ? "flash" : ""}
     ${hl === "looking" ? "looking" : hl ? "anim-target" : ""}"
     data-slot-seat="${seat}" data-slot="${slot}" ${pickable ? "" : "disabled"}
     aria-label="${esc(v.names[seat])} card ${slot + 1}${shown !== null && shown !== undefined ? ", " + cardName(shown) : ""}">
     ${shown !== null && shown !== undefined
-      ? cardFace(shown, (opts.cls || "") + " flipin")
-      : cardFace(flash && v.lastEvent.card !== undefined ? v.lastEvent.card : "down", opts.cls || "")}
+      ? cardFace(shown, (opts.cls || "") + flipCls)
+      : cardFace(flash && v.lastEvent.card !== undefined ? v.lastEvent.card : "down",
+                 (opts.cls || "") + flipCls)}
   </button>`;
 }
 function gridHtml(v, seat, cls, pickableFn) {
@@ -1290,6 +1307,13 @@ function renderGame(v) {
   // center piles + actions
   const discardPop = v.lastEvent && Date.now() - (S.lastEventAt || 0) < 400 &&
     ["swap","discard","stickGood"].includes(v.lastEvent.kind);
+  // Pop once per draw, not on every re-render (same restart bug as flipin).
+  S.flipSeen = S.flipSeen || {};
+  let drawnPop = "";
+  if (v.phase === "drawn" && myTurn) {
+    const did = "drawn:" + (v.lastEvent ? v.lastEvent.seq : 0);
+    if (!S.flipSeen[did]) { S.flipSeen[did] = 1; drawnPop = "pop"; }
+  }
   html += `<div class="center"><div class="piles">
     <div class="pilewrap">
       <button class="pile ${canDraw ? "pickable" : ""}" data-action="drawDeck"
@@ -1319,7 +1343,7 @@ function renderGame(v) {
       html += `<div class="actions"><button class="btn" data-action="ackPeek">Ready</button></div>`;
     }
   } else if (v.phase === "drawn" && myTurn) {
-    html += `<div class="drawnrow"><div class="drawncard">${cardFace(v.myDrawn, "pop")}</div>
+    html += `<div class="drawnrow"><div class="drawncard">${cardFace(v.myDrawn, drawnPop)}</div>
       <div class="drawntext">${v.drawnFrom === "discard"
         ? "Tap one of your cards to swap it out."
         : "Tap one of your cards to swap, or discard this card" +
@@ -1371,8 +1395,9 @@ function renderGame(v) {
   if (S.scrollToMine) {
     S.scrollToMine = false;
     const mine = document.querySelector(".mine");
-    if (mine) mine.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth",
-      block: "center" });
+    // Instant, not smooth: the grid must be settled before the flip plays,
+    // not sliding while the cards are trying to be memorized.
+    if (mine) mine.scrollIntoView({ behavior: "auto", block: "center" });
   }
   if (myTurn && v.phase === "turn" && lockLeft > 0 && !S.lockTimer) {
     S.lockTimer = setTimeout(() => {
@@ -1381,6 +1406,13 @@ function renderGame(v) {
       if (cur && S.mode !== "home") renderGame(cur);
     }, lockLeft + 60);
   }
+}
+// Countdown bars update in place; a full renderGame per tick rebuilds the
+// card DOM and restarts card animations (the Show-my-cards blink bug).
+function updateCountdownBar(selector, endsAt, totalMs) {
+  const bar = document.querySelector(selector);
+  if (bar) bar.style.width = Math.max(0, Math.min(100,
+    (endsAt - Date.now()) / totalMs * 100)) + "%";
 }
 function scoresHtml(v) {
   const me = v.mySeat;
@@ -1616,6 +1648,7 @@ async function processAnimQueue() {
 }
 function resetAnimState(lastSeq) {
   S.animQueue = []; S.animating = false; S.highlightKeys = {};
+  S.flipSeen = {}; S.initPeekFlipped = null;
   S.pendingAction = null;
   S.lastAnimSeq = lastSeq || 0; S.showHistory = false;
   const fx = $("#fx"); if (fx) fx.innerHTML = "";
@@ -1637,17 +1670,21 @@ function managePeek(v) {
     S.justShowed = false;
     if (!freshShow) { S.peekVisible = false; return; } // resumed after look
     S.peekVisible = true;
+    S.initPeekFlipped = key;
     S.scrollToMine = true;
     S.initPeekEndsAt = Date.now() + INIT_PEEK_MS;
     clearTimeout(S.peekTimer);
+    // Countdown updates ONLY the bar width. Re-rendering the whole game
+    // every tick rebuilt the card DOM and restarted the flip animation,
+    // making the revealed bottom two blink for the entire hold.
     const tick = () => {
       if (!S.peekVisible) return;
-      const cur = currentView();
-      if (cur) renderGame(cur);
+      updateCountdownBar(".peekbar > div", S.initPeekEndsAt, INIT_PEEK_MS);
       if (Date.now() < S.initPeekEndsAt) S.peekTimer = setTimeout(tick, 120);
     };
     S.peekTimer = setTimeout(tick, 120);
     setTimeout(() => {
+      clearTimeout(S.peekTimer);
       S.peekVisible = false;
       const cur = currentView();
       if (cur) renderGame(cur);
@@ -1733,9 +1770,10 @@ function schedule() {
     if (seat === 0) laterB(function tick() {
       const cur = currentView();
       if (cur && cur.stickClaim && cur.stickClaim.seat === 0) {
-        renderGame(cur); laterB(tick, 250, "timers");
+        updateCountdownBar(".stickbar > div", S.claimExpiresAt, CLAIM_MS);
+        laterB(tick, 120, "timers");
       }
-    }, 250, "timers");
+    }, 120, "timers");
     return; // turn progression paused while a stick is claimed
   }
   if (S.animating) { // let the current animation finish first
@@ -2111,9 +2149,10 @@ function guestOnMessage(msg) {
       clearBucket("timers");
       laterB(function tick() {
         if (S.view && S.view.stickClaim && S.view.stickClaim.seat === S.view.mySeat) {
-          renderGame(S.view); laterB(tick, 250, "timers");
+          updateCountdownBar(".stickbar > div", S.claimExpiresAt, CLAIM_MS);
+          laterB(tick, 120, "timers");
         }
-      }, 250, "timers");
+      }, 120, "timers");
     }
     if (v.phase === "turn" && v.turn === v.mySeat) {
       const left = S.discardChangedAt + STICK_LOCK_MS - Date.now();

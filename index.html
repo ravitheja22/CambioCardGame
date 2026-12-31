@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Cambio — the memory card game for 2–6 players. Peek, swap, stick matching cards, and call Cambio when your hand is lowest. Play vs robots or friends by room code.">
-<meta name="cambio-build" content="ab9ff2c675d1">
+<meta name="cambio-build" content="df96d280cf3b">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -227,6 +227,52 @@ input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--border);
   z-index:60;max-width:92vw;text-align:center;transition:opacity .25s ease}
 .diag{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;
   background:var(--chip);border-radius:12px;padding:12px;margin-top:10px;color:var(--ink)}
+/* --- action tracking: last-action line, history, animations --- */
+.lastaction{display:flex;align-items:center;gap:8px;background:var(--chip);
+  border-radius:12px;padding:9px 12px;margin-top:12px;font-size:13.5px;
+  font-weight:700;line-height:1.35}
+.lastaction .txt{flex:1;min-width:0}
+.lastaction button{flex:none;border:1px solid var(--border);background:var(--surface);
+  color:var(--ink);font-weight:800;font-size:12.5px;border-radius:999px;
+  padding:6px 12px;cursor:pointer}
+.history{margin:8px 0 0;padding:0;list-style:none}
+.history li{font-size:13px;color:var(--secondary);font-weight:600;
+  padding:6px 2px;border-bottom:1px solid var(--border);line-height:1.35}
+.history li:last-child{border-bottom:none}
+.history li.latest{color:var(--ink);font-weight:800}
+.slot.looking{transform:translateY(-6px) rotate(-3deg);z-index:3}
+.slot.looking{outline:3px solid var(--ink);outline-offset:2px;border-radius:9px}
+.slot.looking .face{box-shadow:0 0 0 3px var(--accent),var(--shadow-lift)}
+.slot.looking::after{content:"LOOKING";position:absolute;left:50%;bottom:5px;
+  transform:translateX(-50%);background:var(--accent);color:#fff;font-size:8.5px;
+  font-weight:800;letter-spacing:.07em;padding:2px 6px;border-radius:999px;
+  white-space:nowrap;z-index:4}
+.slot.anim-target{outline:3px solid var(--ink);outline-offset:2px;border-radius:9px}
+.slot.anim-target .face{box-shadow:0 0 0 3px var(--accent),var(--shadow-lift)}
+.slot.anim-target{transform:translateY(-4px)}
+.opp.peeking,.mine.peeking{box-shadow:0 0 0 2px var(--accent)}
+.peekbar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:10px}
+.peekbar>div{height:100%;background:var(--accent);border-radius:99px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.flycard{position:absolute;pointer-events:none;will-change:transform}
+.flycard .face{position:absolute;inset:0}
+.flycard .corner{font-size:14px}.flycard .corner svg{width:10px;height:10px}
+.flycard .big svg{width:46%;height:46%}
+.flycard .back .big{font-size:18px}
+.cambiobanner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);
+  background:var(--red);color:#fff;font-weight:800;font-size:26px;
+  letter-spacing:.02em;padding:16px 30px;border-radius:18px;z-index:71;
+  box-shadow:var(--shadow-lift);text-align:center;pointer-events:none;
+  max-width:92vw}
+.cambiobanner .sub{display:block;font-size:13.5px;font-weight:700;
+  color:rgba(255,255,255,.88);margin-top:3px}
+@keyframes bannerin{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.cambiobanner{animation:bannerin .28s ease}
+@media (prefers-reduced-motion:reduce){
+  .pop,.flipin,.cambiobanner{animation:none}
+  .slot,.pile,.opp,.mine{transition:none}
+}
 @media (min-width:700px){
   .mygrid{grid-template-columns:repeat(2,132px)}
   .pile{width:88px}
@@ -235,6 +281,7 @@ input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--border);
 </head>
 <body>
 <div id="app"></div>
+<div id="fx"></div>
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
@@ -275,8 +322,69 @@ const handTotal = (g, s) => g.grids[s].reduce((t, c) => t + (c === null ? 0 : va
 const topDiscard = g => g.discard.length ? g.discard[g.discard.length - 1] : null;
 const nextSeat = (g, s) => (s + 1) % g.playerCount;
 
+const SLOT_NAMES = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const slotName = slot => slot < 4 ? SLOT_NAMES[slot]
+  : "extra card " + (slot - 3);
+/* Public label for an event: actor + target + slot positions, so every
+   change can be tracked. Never includes a private card value — the only
+   cards named are ones already face-up on the discard or revealed by a
+   wrong stick. */
+function publicEventLabel(g, e) {
+  const n = seat => g.names[seat];
+  const poss = seat => n(seat) + "'s";
+  switch (e.kind) {
+    case "deal": return "Round " + e.round + " dealt";
+    case "initPeek": return n(e.seat) + " is looking at their bottom two cards";
+    case "initPeekDone": return n(e.seat) + " memorized their bottom two";
+    case "peekDone": return "Everyone has peeked";
+    case "draw": return n(e.seat) + " drew from the deck";
+    case "takeDiscard": return n(e.seat) + " took the " + rankLabel(e.card) +
+      " from the discard";
+    case "swap": return n(e.seat) + " swapped their " + slotName(e.slot) +
+      " card out — " + rankLabel(e.card) + " to the discard" +
+      (e.from === "discard" ? " (discard card went in)" : "");
+    case "discard": return n(e.seat) + " discarded the " + rankLabel(e.card) +
+      (e.power ? " — power" : "");
+    case "powerSkip": return n(e.seat) + " skipped the power";
+    case "powerPick": return n(e.seat) + " chose their " + slotName(e.ownSlot) +
+      " card to blind-swap";
+    case "peek": return e.targetSeat === e.seat
+      ? n(e.seat) + " peeked at their own " + slotName(e.targetSlot) + " card"
+      : n(e.seat) + " peeked at " + poss(e.targetSeat) + " " +
+        slotName(e.targetSlot) + " card";
+    case "blindSwap": return n(e.seat) + " blind-swapped their " +
+      slotName(e.ownSlot) + " card with " + poss(e.targetSeat) + " " +
+      slotName(e.targetSlot) + " card";
+    case "kingDecide": return n(e.seat) + " peeked (King) and is deciding on a swap";
+    case "kingSwap": return n(e.seat) + " swapped their " + slotName(e.ownSlot) +
+      " card with " + poss(e.targetSeat) + " " + slotName(e.targetSlot) +
+      " card (King)";
+    case "kingDecline": return n(e.seat) + " kept their cards (King)";
+    case "stickClaim": return n(e.seat) + " is sticking";
+    case "stickCancel": return n(e.seat) + " cancelled the stick";
+    case "stickGood": return n(e.seat) + " stuck the " + rankLabel(e.card) +
+      " from their " + slotName(e.slot);
+    case "stickBad": return n(e.seat) + " stuck wrong — " + rankLabel(e.card) +
+      " revealed, penalty card added";
+    case "cambio": return n(e.seat) + " called Cambio — one last turn each";
+    case "reshuffle": return "Discard reshuffled into the deck";
+    case "roundEnd": return e.emptySeat !== null && e.emptySeat !== undefined
+      ? n(e.emptySeat) + " emptied their grid — round over" : "Round over";
+    default: return e.kind;
+  }
+}
 function emit(g, kind, data) {
-  g.lastEvent = Object.assign({ seq: ++g.eventSeq, kind }, data || {});
+  const e = Object.assign({ seq: ++g.eventSeq, kind }, data || {});
+  // Animation/history payloads are public: strip any card value that is
+  // not already face-up for everyone.
+  if (!["takeDiscard", "swap", "discard", "stickGood", "stickBad"].includes(kind))
+    delete e.card;
+  if (kind !== "swap" || e.from !== "discard") delete e.inCard;
+  e.label = publicEventLabel(g, e);
+  g.lastEvent = e;
+  if (!g.history) g.history = [];
+  g.history.push(e);
+  if (g.history.length > 40) g.history = g.history.slice(-40);
 }
 function discardPush(g, card) {
   g.discard.push(card);
@@ -356,9 +464,9 @@ function createGame(opts) {
     phase: "peek", turn: 0, caller: null, finalQueue: [],
     grids: [], deck: [], discard: [], drawn: null, drawnFrom: null,
     power: null, privatePeek: null, stickClaim: null,
-    peekAcked: [], roundScores: null, rawTotals: null, penalty: 0,
+    peekAcked: [], peekShown: [], roundScores: null, rawTotals: null, penalty: 0,
     emptySeat: null, winners: null, matchOver: false,
-    eventSeq: 0, discardSeq: 0, lastEvent: null, mem: [],
+    eventSeq: 0, discardSeq: 0, lastEvent: null, history: [], mem: [],
   };
   startRound(g, opts.rng || Math.random, opts.deck);
   return g;
@@ -378,6 +486,7 @@ function startRound(g, rng, fixedDeck) {
   g.drawn = null; g.drawnFrom = null; g.power = null;
   g.privatePeek = null; g.stickClaim = null;
   g.peekAcked = g.names.map(() => false);
+  g.peekShown = g.names.map(() => false); // bottom two shown only on request
   g.roundScores = null; g.rawTotals = null; g.penalty = 0;
   g.emptySeat = null; g.winners = null;
   memInit(g);
@@ -391,9 +500,18 @@ function startRound(g, rng, fixedDeck) {
 const ok = extra => Object.assign({ ok: true }, extra || {});
 const no = error => ({ ok: false, error });
 
+function showInitialPeek(g, seat) {
+  if (g.phase !== "peek" || g.peekAcked[seat] || g.peekShown[seat])
+    return no("cannot show");
+  g.peekShown[seat] = true;
+  emit(g, "initPeek", { seat });
+  return ok();
+}
 function ackPeek(g, seat) {
-  if (g.phase !== "peek" || g.peekAcked[seat]) return no("not peeking");
+  if (g.phase !== "peek" || g.peekAcked[seat] || !g.peekShown[seat])
+    return no("not peeking");
   g.peekAcked[seat] = true;
+  emit(g, "initPeekDone", { seat });
   if (g.peekAcked.every(Boolean)) {
     g.phase = "turn";
     emit(g, "peekDone", {});
@@ -457,7 +575,9 @@ function swapDrawn(g, seat, slot, rng) {
   if (takenPublic) memLearnAll(g, seat, slot, g.drawn);
   else memLearn(g, seat, seat, slot, g.drawn);
   discardPush(g, old);
-  emit(g, "swap", { seat, slot, card: old });
+  emit(g, "swap", { seat, slot, card: old,
+    from: takenPublic ? "discard" : "deck",
+    inCard: takenPublic ? g.grids[seat][slot] : null });
   endTurn(g, rng);
   return ok();
 }
@@ -495,7 +615,7 @@ function powerChoose(g, seat, targetSeat, slot) {
     if (p.stage === "choose") {
       if (targetSeat !== seat) return no("pick your card first");
       p.ownSlot = slot; p.stage = "chooseOpp";
-      emit(g, "powerPick", { seat, power: p.type });
+      emit(g, "powerPick", { seat, power: p.type, ownSlot: slot });
       return ok();
     }
     if (targetSeat === seat) return no("pick an opponent");
@@ -522,7 +642,8 @@ function ackPowerPeek(g, seat, rng) {
   if (p.type === "king" && p.targetSeat !== seat) {
     p.stage = "kingDecide";       // may swap peeked card with own
     g.privatePeek = null;
-    emit(g, "kingDecide", { seat });
+    emit(g, "kingDecide", { seat, targetSeat: p.targetSeat,
+      targetSlot: p.targetSlot });
     return ok();
   }
   endTurn(g, rng);
@@ -640,8 +761,10 @@ function viewFor(g, seat) {
     revealGrids: reveal ? g.grids.map(gr => gr.slice()) : null,
     myPeek: null, myDrawn: null, drawnFrom: null, power: null,
     peekAcked: g.peekAcked.slice(),
+    peekShown: (g.peekShown || g.names.map(() => false)).slice(),
+    history: (g.history || []).slice(-14),
   };
-  if (g.phase === "peek" && !g.peekAcked[seat])
+  if (g.phase === "peek" && g.peekShown && g.peekShown[seat] && !g.peekAcked[seat])
     v.myPeek = { seat, slots: [2, 3], cards: [g.grids[seat][2], g.grids[seat][3]] };
   if (seat === g.turn && g.phase === "drawn") {
     v.myDrawn = g.drawn; v.drawnFrom = g.drawnFrom;
@@ -689,7 +812,10 @@ function aiUnknownOpp(g, seat) {
 /* Returns an action descriptor for the robot whose move/ack is needed. */
 function aiAction(g, seat, rng) {
   rng = rng || Math.random;
-  if (g.phase === "peek") return g.peekAcked[seat] ? null : { type: "ackPeek" };
+  if (g.phase === "peek") {
+    if (g.peekAcked[seat]) return null;
+    return g.peekShown[seat] ? { type: "ackPeek" } : { type: "showPeek" };
+  }
   if (seat !== g.turn) return null;
   const diff = g.difficulty;
   if (g.phase === "turn") {
@@ -807,6 +933,7 @@ function aiStickSlot(g, seat, rng) {
 function applyAction(g, seat, a, rng) {
   if (!a) return no("no action");
   switch (a.type) {
+    case "showPeek": return showInitialPeek(g, seat);
     case "ackPeek": return ackPeek(g, seat);
     case "callCambio": return callCambio(g, seat);
     case "drawDeck": return drawDeck(g, seat, rng);
@@ -828,10 +955,11 @@ function applyAction(g, seat, a, rng) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { SUITS, suitOf, rankOf, isRed, valueOf, rankLabel, powerOf,
     shuffledDeck, occupied, handTotal, topDiscard, createGame, startRound,
-    ackPeek, callCambio, drawDeck, takeDiscard, swapDrawn, discardDrawn,
+    showInitialPeek, ackPeek, callCambio, drawDeck, takeDiscard, swapDrawn, discardDrawn,
     skipPower, powerChoose, ackPowerPeek, kingSwap, kingDecline,
     stickClaim, stickCancel, stickPick, stickAllowed, scoreRound, nextRound,
-    viewFor, aiAction, aiStickSlot, applyAction, aiEstTotal };
+    viewFor, aiAction, aiStickSlot, applyAction, aiEstTotal,
+    slotName, publicEventLabel };
 }
 /* ================= ENGINE END ================= */
 
@@ -853,13 +981,17 @@ const saveSettings = () => store.set("cambio-settings", SETTINGS);
 const ROBOT_NAMES = ["Robo", "Bolt", "Pixel", "Nova", "Echo"];
 const AVATAR_COLORS = ["#5B4CF0", "#E5484D", "#067647", "#B54708", "#175CD3", "#C11574"];
 const PEER_PREFIX = "cambio-card-game-v1-";
-const STICK_LOCK_MS = 1500, ROBOT_DRAW_WAIT_MS = 2200, CLAIM_MS = 5000, PEEK_MS = 2500;
+const STICK_LOCK_MS = 1500, ROBOT_DRAW_WAIT_MS = 2200, CLAIM_MS = 5000, PEEK_MS = 2500, INIT_PEEK_MS = 3000;
+const reducedMotion = () => window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let S = { mode: "home", timers: [], g: null, seats: [], view: null,
           code: "", peer: null, hostConn: null, schedKey: null,
           discardChangedAt: 0, lastDiscardSeq: -1, claimExpiresAt: 0,
           peekKey: null, peekVisible: false, lastToastSeq: 0, demo: false,
-          leaving: false, note: "" };
+          leaving: false, note: "", animQueue: [], animating: false,
+          lastAnimSeq: 0, showHistory: false, initPeekEndsAt: 0,
+          highlightKeys: {}, preRects: null };
 function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
 function later(fn, ms) { const t = setTimeout(fn, ms); S.timers.push(t); return t; }
 
@@ -996,8 +1128,11 @@ function renderLobby() {
 function showHelp() {
   $("#modal").innerHTML = `<div class="modal" data-action="closeModal"><div class="sheet">
     <h2>How to play Cambio</h2>
-    <p>Everyone gets <b>4 cards face down</b> in a 2×2 grid. Peek at your
-    <b>bottom two</b> — then remember them. Lowest total wins the round.</p>
+    <p>Everyone gets <b>4 cards face down</b> in a 2×2 grid. When you're
+    ready, tap <b>Show my cards</b> to peek at your <b>bottom two</b> for
+    about 3 seconds — then remember them. Lowest total wins the round.
+    Watch the animations and the action history: they show exactly which
+    cards everyone looks at, swaps, and sticks.</p>
     <p><b>Values:</b> A=1, 2–10 face value, J=11, Q=12, black K=13,
     <b>red K = −1</b>. No jokers.</p>
     <p><b>Your turn:</b> draw from the deck <i>or</i> take the top discard.
@@ -1040,9 +1175,12 @@ function slotHtml(v, seat, slot, opts) {
   const flash = v.lastEvent && v.lastEvent.kind === "stickBad" &&
     v.lastEvent.seat === seat && v.lastEvent.slot === slot &&
     Date.now() - (S.lastEventAt || 0) < 2200;
-  if (!occ) return `<div class="slot empty" aria-label="empty slot"></div>`;
+  const hl = S.highlightKeys[seat + ":" + slot];
+  if (!occ) return `<div class="slot empty ${hl ? "anim-target" : ""}"
+    data-slot-seat="${seat}" data-slot="${slot}" aria-label="empty slot"></div>`;
   const pickable = !!opts.pickable;
-  return `<button class="slot ${pickable ? "pickable" : ""} ${flash ? "flash" : ""}"
+  return `<button class="slot ${pickable ? "pickable" : ""} ${flash ? "flash" : ""}
+    ${hl === "looking" ? "looking" : hl ? "anim-target" : ""}"
     data-slot-seat="${seat}" data-slot="${slot}" ${pickable ? "" : "disabled"}
     aria-label="${esc(v.names[seat])} card ${slot + 1}${shown !== null && shown !== undefined ? ", " + cardName(shown) : ""}">
     ${shown !== null && shown !== undefined
@@ -1060,9 +1198,14 @@ function promptFor(v) {
   const me = v.mySeat, myTurn = v.turn === me;
   const turnName = v.names[v.turn];
   if (v.phase === "peek") {
-    if (!v.peekAcked[me]) return ["Memorize your bottom two",
-      S.peekVisible ? "They flip back in a moment" : "Tap Ready when you've got them"];
-    return ["Waiting for everyone to peek", ""];
+    if (!v.peekShown[me]) return ["Ready to see your bottom two?",
+      "One look, about 3 seconds — tap Show when you're ready"];
+    if (!v.peekAcked[me]) return S.peekVisible
+      ? ["Memorize your bottom two", "They flip back when the bar runs out"]
+      : ["Got them?", "Tap Ready — no second look"];
+    const waiting = v.names.filter((_, s) => !v.peekAcked[s]);
+    return ["Waiting for everyone to peek",
+      waiting.length ? "Still to peek: " + waiting.join(", ") : ""];
   }
   if (v.phase === "matchEnd") return [v.winners.includes(me) ? "You win the match" :
     v.names[v.winners[0]] + " wins the match", ""];
@@ -1134,8 +1277,11 @@ function renderGame(v) {
   html += `<div class="prompt">${esc(prompt)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</div>`;
   html += `<div class="opps n${opps.length}">` + opps.map(s => `
     <div class="opp ${v.turn === s && v.phase !== "roundEnd" && v.phase !== "matchEnd" && v.phase !== "peek" ? "turn" : ""}
-      ${v.caller === s ? "caller" : ""}">
+      ${v.caller === s ? "caller" : ""}
+      ${v.phase === "peek" && v.peekShown[s] && !v.peekAcked[s] ? "peeking" : ""}">
       ${v.caller === s ? `<span class="callerbadge">CAMBIO</span>` : ""}
+      ${v.caller !== null && v.turn === s && ["turn","drawn","power"].includes(v.phase)
+        ? `<span class="finalbadge">LAST TURN</span>` : ""}
       <div class="opphead"><span class="avatar" style="background:${AVATAR_COLORS[s % 6]}">${esc(v.names[s][0] || "?")}</span>
       <span class="oppname">${esc(v.names[s])}</span>
       <span class="oppscore">${v.totals[s]}</span></div>
@@ -1162,8 +1308,16 @@ function renderGame(v) {
     html += `<div class="stickbar"><div style="width:${Math.min(100, left / CLAIM_MS * 100)}%"></div></div>
       <div class="actions"><button class="btn secondary" data-action="stickCancel">Cancel stick</button></div>`;
   } else if (v.phase === "peek" && !v.peekAcked[me]) {
-    html += `<div class="actions"><button class="btn" data-action="ackPeek"
-      ${S.peekVisible ? "disabled" : ""}>${S.peekVisible ? "Memorize…" : "Ready"}</button></div>`;
+    if (!v.peekShown[me]) {
+      html += `<div class="actions"><button class="btn" data-action="showPeek">
+        Show my cards</button></div>`;
+    } else if (S.peekVisible) {
+      const left = Math.max(0, S.initPeekEndsAt - Date.now());
+      html += `<div class="peekbar"><div style="width:${Math.min(100, left / INIT_PEEK_MS * 100)}%"></div></div>
+        <div class="actions"><button class="btn" disabled>Memorize…</button></div>`;
+    } else {
+      html += `<div class="actions"><button class="btn" data-action="ackPeek">Ready</button></div>`;
+    }
   } else if (v.phase === "drawn" && myTurn) {
     html += `<div class="drawnrow"><div class="drawncard">${cardFace(v.myDrawn, "pop")}</div>
       <div class="drawntext">${v.drawnFrom === "discard"
@@ -1191,10 +1345,22 @@ function renderGame(v) {
     html += `<div class="actions"><button class="btn stickbtn" data-action="stickClaim">
       Stick a ${rankLabel(v.discardTop)}</button></div>`;
   }
+  const hist = (v.history || []).filter(e => e.label);
+  if (hist.length) {
+    const latest = hist[hist.length - 1];
+    html += `<div class="lastaction"><span class="txt">${esc(labelFor(v, latest))}</span>
+      <button data-action="history" aria-expanded="${S.showHistory}">${
+        S.showHistory ? "Hide" : "History"}</button></div>`;
+    if (S.showHistory) {
+      html += `<ul class="history">${hist.slice(-8).reverse().map((e, i) =>
+        `<li class="${i === 0 ? "latest" : ""}">${esc(labelFor(v, e))}</li>`).join("")}</ul>`;
+    }
+  }
   html += `</div>`;
   // my grid
   html += `<div class="mine ${myTurn && v.phase !== "roundEnd" && v.phase !== "matchEnd" && v.phase !== "peek" ? "turn" : ""}
-      ${v.caller === me ? "caller" : ""}">
+      ${v.caller === me ? "caller" : ""}
+      ${v.phase === "peek" && v.peekShown[me] && !v.peekAcked[me] ? "peeking" : ""}">
     <div class="minehead"><span class="avatar" style="background:${AVATAR_COLORS[me % 6]}">${esc(v.names[me][0] || "?")}</span>
     <span class="minename">${esc(v.names[me])}${v.caller === me ? " · called Cambio" : ""}</span>
     <span class="oppscore">${v.totals[me]}</span></div>
@@ -1248,10 +1414,233 @@ function currentView() {
   if ((S.mode === "solo" || S.mode === "host") && S.g) return viewFor(S.g, 0);
   return S.view;
 }
+
+/* --- public action animations + tracking labels ---
+   State is already applied (host-authoritative); animations are a queued
+   presentation of public events so every change can be followed. Event
+   payloads carry no private card values (see engine emit()). */
+function labelFor(v, e) {
+  let label = e.label || e.kind;
+  const me = v.mySeat, myName = v.names[me];
+  if (e.seat === me && label.startsWith(myName + " ")) {
+    label = "You " + label.slice(myName.length + 1);
+    label = label.replace("their own", "your own").replace("their ", "your ");
+    label = label.replace("is looking", "are looking")
+      .replace("is sticking", "are sticking")
+      .replace("is deciding", "are deciding");
+  }
+  if (e.targetSeat === me)
+    label = label.split(myName + "'s").join("your");
+  return label;
+}
+function captureRects() {
+  const rects = {};
+  document.querySelectorAll("[data-slot-seat]").forEach(el => {
+    rects["slot:" + el.dataset.slotSeat + ":" + el.dataset.slot] =
+      el.getBoundingClientRect();
+  });
+  const deck = document.querySelector('[data-action="drawDeck"]');
+  if (deck) rects.deck = deck.getBoundingClientRect();
+  const disc = document.querySelector('[data-action="takeDiscard"]');
+  if (disc) rects.discard = disc.getBoundingClientRect();
+  const drawn = document.querySelector(".drawncard");
+  if (drawn) rects.drawn = drawn.getBoundingClientRect();
+  document.querySelectorAll(".opp").forEach((el, i) => {
+    const v = S.view;
+    if (!v) return;
+    const opps = v.names.map((_, s) => s).filter(s => s !== v.mySeat);
+    if (opps[i] !== undefined) rects["seat:" + opps[i]] = el.getBoundingClientRect();
+  });
+  const mine = document.querySelector(".mine");
+  if (mine && S.view) rects["seat:" + S.view.mySeat] = mine.getBoundingClientRect();
+  return rects;
+}
+function rectFor(key, pre) {
+  const now = captureRects();
+  return now[key] || (pre && pre[key]) || null;
+}
+function flyCard(from, to, card, dur, delay) {
+  return new Promise(resolve => {
+    if (!from || !to || reducedMotion()) {
+      setTimeout(resolve, reducedMotion() ? 60 : dur);
+      return;
+    }
+    const el = document.createElement("div");
+    el.className = "flycard";
+    const w = Math.min(from.width, 84), h = w * 1.4;
+    el.style.width = w + "px"; el.style.height = h + "px";
+    el.style.left = (from.left + from.width / 2 - w / 2) + "px";
+    el.style.top = (from.top + from.height / 2 - h / 2) + "px";
+    el.innerHTML = card === null || card === undefined
+      ? cardFace("down") : cardFace(card);
+    $("#fx").appendChild(el);
+    const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    const anim = el.animate([
+      { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+      { transform: `translate(${dx / 2}px,${dy / 2 - 34}px) rotate(-4deg)`,
+        opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px,${dy}px) rotate(0deg)`, opacity: 0.92 },
+    ], { duration: dur, delay: delay || 0,
+         easing: "cubic-bezier(.22,.9,.3,1)", fill: "backwards" });
+    anim.onfinish = () => { el.remove(); resolve(); };
+    setTimeout(() => { if (el.isConnected) el.remove(); resolve(); },
+      dur + (delay || 0) + 120);
+  });
+}
+function highlightSlots(keys, kind, ms) {
+  keys.forEach(k => { S.highlightKeys[k] = kind; });
+  keys.forEach(k => {
+    const [seat, slot] = k.split(":");
+    const el = document.querySelector(
+      `[data-slot-seat="${seat}"][data-slot="${slot}"]`);
+    if (el) el.classList.add(kind === "looking" ? "looking" : "anim-target");
+  });
+  return new Promise(resolve => setTimeout(() => {
+    keys.forEach(k => { delete S.highlightKeys[k]; });
+    document.querySelectorAll(".slot.looking,.slot.anim-target").forEach(el =>
+      el.classList.remove("looking", "anim-target"));
+    resolve();
+  }, reducedMotion() ? Math.min(ms, 650) : ms));
+}
+function showBanner(text, sub, ms) {
+  const el = document.createElement("div");
+  el.className = "cambiobanner";
+  el.innerHTML = esc(text) + (sub ? `<span class="sub">${esc(sub)}</span>` : "");
+  $("#fx").appendChild(el);
+  return new Promise(resolve => setTimeout(() => { el.remove(); resolve(); },
+    reducedMotion() ? 800 : ms));
+}
+const waitMs = ms => new Promise(r => setTimeout(r, reducedMotion() ? Math.min(ms, 400) : ms));
+async function playEvent(e, v, pre) {
+  const slotR = (seat, slot) => rectFor("slot:" + seat + ":" + slot, pre);
+  const seatR = seat => rectFor("seat:" + seat, pre);
+  const drawnOrSeat = seat => seat === v.mySeat
+    ? (rectFor("drawn", pre) || seatR(seat)) : seatR(seat);
+  switch (e.kind) {
+    case "initPeek":
+      return highlightSlots([e.seat + ":2", e.seat + ":3"], "looking", 1500);
+    case "peek":
+      return highlightSlots([e.targetSeat + ":" + e.targetSlot], "looking", 1500);
+    case "powerPick":
+      return highlightSlots([e.seat + ":" + e.ownSlot], "target", 750);
+    case "kingDecide":
+      return highlightSlots([e.targetSeat + ":" + e.targetSlot], "looking", 800);
+    case "draw":
+      return flyCard(rectFor("deck", pre), drawnOrSeat(e.seat), null, 650);
+    case "takeDiscard":
+      return flyCard(rectFor("discard", pre), drawnOrSeat(e.seat), e.card, 650);
+    case "swap": {
+      const inFly = flyCard(drawnOrSeat(e.seat), slotR(e.seat, e.slot),
+        e.from === "discard" ? e.inCard : null, 650);
+      const outFly = flyCard(slotR(e.seat, e.slot), rectFor("discard", pre),
+        e.card, 650, 220);
+      await Promise.all([inFly, outFly]);
+      return highlightSlots([e.seat + ":" + e.slot], "target", 450);
+    }
+    case "discard":
+      await flyCard(drawnOrSeat(e.seat), rectFor("discard", pre), e.card, 650);
+      if (e.power) return waitMs(350);
+      return;
+    case "blindSwap": case "kingSwap": {
+      const a = slotR(e.seat, e.ownSlot), b = slotR(e.targetSeat, e.targetSlot);
+      const hl = highlightSlots(
+        [e.seat + ":" + e.ownSlot, e.targetSeat + ":" + e.targetSlot],
+        "target", 1050);
+      await Promise.all([flyCard(a, b, null, 900), flyCard(b, a, null, 900), hl]);
+      return;
+    }
+    case "stickGood":
+      return flyCard(slotR(e.seat, e.slot), rectFor("discard", pre), e.card, 650);
+    case "stickBad": {
+      await highlightSlots([e.seat + ":" + e.slot], "target", 950);
+      if (e.penSlot !== null && e.penSlot !== undefined)
+        return flyCard(rectFor("deck", pre), slotR(e.seat, e.penSlot), null, 650);
+      return;
+    }
+    case "cambio":
+      return showBanner("CAMBIO",
+        (e.seat === v.mySeat ? "You" : v.names[e.seat]) +
+        " called — one last turn each", 1500);
+    case "stickClaim": case "kingDecline": case "powerSkip":
+      return waitMs(450);
+    case "deal": case "roundEnd": case "peekDone":
+      return waitMs(550);
+    default:
+      return waitMs(300);
+  }
+}
+function enqueueEvents(v, pre) {
+  if (!v || S.demo) return;
+  const fresh = (v.history || []).filter(e => e.seq > S.lastAnimSeq);
+  if (!fresh.length) return;
+  S.lastAnimSeq = fresh[fresh.length - 1].seq;
+  fresh.forEach(e => S.animQueue.push({ e, v, pre }));
+  processAnimQueue();
+}
+async function processAnimQueue() {
+  if (S.animating) return;
+  S.animating = true;
+  while (S.animQueue.length) {
+    const { e, v, pre } = S.animQueue.shift();
+    try { await playEvent(e, v, pre); } catch (err) { /* presentation only */ }
+    // Stick window starts when the discard card lands.
+    if (["swap", "discard", "stickGood", "takeDiscard"].includes(e.kind))
+      S.discardChangedAt = Date.now();
+    const cur = currentView();
+    if (cur && S.mode !== "home") renderGame(cur);
+  }
+  S.animating = false;
+  S.schedKey = null;
+  if (S.g && (S.mode === "solo" || S.mode === "host")) schedule();
+  const cur = currentView();
+  if (cur && S.mode !== "home") renderGame(cur);
+  if (S.pendingAction) {
+    const pending = S.pendingAction;
+    S.pendingAction = null;
+    applyMyAction(pending);
+  }
+}
+function resetAnimState(lastSeq) {
+  S.animQueue = []; S.animating = false; S.highlightKeys = {};
+  S.pendingAction = null;
+  S.lastAnimSeq = lastSeq || 0; S.showHistory = false;
+  const fx = $("#fx"); if (fx) fx.innerHTML = "";
+}
+
 function managePeek(v) {
-  if (!v.myPeek) { S.peekKey = null; S.peekVisible = false; return; }
-  const key = v.phase === "peek" ? "init-" + v.round
-    : "power-" + (v.lastEvent ? v.lastEvent.seq : 0);
+  if (!v.myPeek) {
+    if (v.phase !== "peek") { S.peekKey = null; }
+    S.peekVisible = false;
+    return;
+  }
+  if (v.phase === "peek") {
+    const key = "init-" + v.round;
+    if (S.peekKey === key) return; // already shown/handled: never reshow
+    S.peekKey = key;
+    const freshShow = S.justShowed ||
+      (v.lastEvent && v.lastEvent.kind === "initPeek" &&
+       v.lastEvent.seat === v.mySeat);
+    S.justShowed = false;
+    if (!freshShow) { S.peekVisible = false; return; } // resumed after look
+    S.peekVisible = true;
+    S.initPeekEndsAt = Date.now() + INIT_PEEK_MS;
+    clearTimeout(S.peekTimer);
+    const tick = () => {
+      if (!S.peekVisible) return;
+      const cur = currentView();
+      if (cur) renderGame(cur);
+      if (Date.now() < S.initPeekEndsAt) S.peekTimer = setTimeout(tick, 120);
+    };
+    S.peekTimer = setTimeout(tick, 120);
+    setTimeout(() => {
+      S.peekVisible = false;
+      const cur = currentView();
+      if (cur) renderGame(cur);
+    }, INIT_PEEK_MS);
+    return;
+  }
+  const key = "power-" + (v.lastEvent ? v.lastEvent.seq : 0);
   if (S.peekKey === key) return;
   S.peekKey = key; S.peekVisible = true;
   clearTimeout(S.peekTimer);
@@ -1276,20 +1665,12 @@ function handleEvent(v) {
   S.lastToastSeq = e.seq;
   S.lastEventAt = Date.now();
   if (first || S.demo) return;
-  const name = s => s === v.mySeat ? "You" : v.names[s];
-  if (e.kind === "cambio") { sndCambio(); haptic(30);
-    toast(name(e.seat) + " called Cambio!"); }
-  else if (e.kind === "stickGood") { sndGood(); haptic(20);
-    toast(name(e.seat) + " stuck the " + cardName(e.card)); }
+  if (e.kind === "cambio") { sndCambio(); haptic(30); }
+  else if (e.kind === "stickGood") { sndGood(); haptic(20); }
   else if (e.kind === "stickBad") { sndBad(); haptic([40, 40, 40]);
-    toast(name(e.seat) + " stuck wrong — " + cardName(e.card) + " revealed, penalty card");
     laterB(() => { const cur = currentView(); if (cur) renderGame(cur); }, 2300, "timers"); }
-  else if (e.kind === "blindSwap") { sndCard();
-    toast(name(e.seat) + " blind-swapped with " + name(e.targetSeat)); }
-  else if (e.kind === "kingSwap") { sndCard();
-    toast(name(e.seat) + " swapped with " + name(e.targetSeat) + " (King)"); }
-  else if (e.kind === "peek") sndCard();
-  else if (e.kind === "swap" || e.kind === "discard" || e.kind === "takeDiscard") sndCard();
+  else if (["blindSwap", "kingSwap", "peek", "initPeek", "swap", "discard",
+            "takeDiscard", "draw", "stickClaim"].includes(e.kind)) sndCard();
   else if (e.kind === "roundEnd") {
     if (v.phase === "matchEnd" && v.winners.includes(v.mySeat)) sndWin();
     else sndGood();
@@ -1300,15 +1681,19 @@ function sync() {
   if (!g) return;
   if (g.discardSeq !== S.lastDiscardSeq) {
     S.lastDiscardSeq = g.discardSeq;
-    S.discardChangedAt = Date.now();
+    // Window starts when the flying discard lands (reset in anim queue).
+    S.discardChangedAt = Date.now() + (reducedMotion() ? 0 : 700);
     scheduleRobotSticks();
   }
-  if (g.stickClaim && !S.claimExpiresAt) S.claimExpiresAt = Date.now() + CLAIM_MS;
+  if (g.stickClaim && !S.claimExpiresAt)
+    S.claimExpiresAt = Date.now() + CLAIM_MS + (S.animating ? 900 : 0);
   if (!g.stickClaim) S.claimExpiresAt = 0;
   const v = viewFor(g, 0);
   managePeek(v);
   handleEvent(v);
+  const pre = captureRects();
   renderGame(v);
+  enqueueEvents(v, pre);
   broadcastViews();
   if (S.mode === "solo" && !S.demo)
     store.set("cambio-solo-save", { g, savedAt: Date.now() });
@@ -1318,7 +1703,7 @@ function schedule() {
   const g = S.g;
   if (!g || S.demo) return;
   const key = [g.phase, g.turn, g.eventSeq, g.stickClaim ? g.stickClaim.seat : "-",
-    g.peekAcked.join("")].join("|");
+    g.peekAcked.join(""), (g.peekShown || []).join("")].join("|");
   if (key === S.schedKey) return;
   S.schedKey = key;
   clearBucket("timers");
@@ -1339,11 +1724,19 @@ function schedule() {
     }, 250, "timers");
     return; // turn progression paused while a stick is claimed
   }
+  if (S.animating) { // let the current animation finish first
+    laterB(() => { S.schedKey = null; schedule(); }, 250, "timers");
+    return;
+  }
   if (g.phase === "peek") {
     g.names.forEach((_, s) => {
-      if (g.isAI[s] && !g.peekAcked[s])
+      if (!g.isAI[s] || g.peekAcked[s]) return;
+      if (!g.peekShown[s])
+        laterB(() => { if (S.g === g) { showInitialPeek(g, s); sync(); } },
+          750 + s * 300, "timers");
+      else
         laterB(() => { if (S.g === g) { ackPeek(g, s); sync(); } },
-          900 + s * 350, "timers");
+          1650, "timers");
     });
     return;
   }
@@ -1377,7 +1770,8 @@ function scheduleRobotSticks() {
     if (!g.isAI[s]) continue;
     const slot = aiStickSlot(g, s, Math.random);
     if (slot === null) continue;
-    laterB(() => {
+    const attemptStick = () => {
+      if (S.animating) { laterB(attemptStick, 300, "stickTimers"); return; }
       if (S.g !== g || g.discardSeq !== seq || g.stickClaim || !stickAllowed(g)) return;
       if (!stickClaim(g, s).ok) return;
       S.claimExpiresAt = Date.now() + CLAIM_MS;
@@ -1388,11 +1782,17 @@ function scheduleRobotSticks() {
         S.claimExpiresAt = 0;
         sync();
       }, 420, "stickTimers");
-    }, base + Math.random() * 500, "stickTimers");
+    };
+    laterB(attemptStick, base + 650 + Math.random() * 500, "stickTimers");
   }
 }
 function applyMyAction(action) {
   unlockAudio();
+  if (action.type === "showPeek") S.justShowed = true;
+  if (S.animating && !["stickClaim", "showPeek", "ackPeek"].includes(action.type)) {
+    S.pendingAction = action; // run it the moment the animation lands
+    return;
+  }
   if (S.mode === "guest") {
     try { S.hostConn.send({ type: "action", action }); } catch (e) {}
     if (action.type === "stickClaim") S.claimExpiresAt = Date.now() + CLAIM_MS;
@@ -1420,6 +1820,9 @@ function startSolo(resume) {
     if (!saved || !saved.g) { renderHome(); return; }
     g = saved.g;
     g.stickClaim = null;
+    if (!g.peekShown) // pre-update save: peek was auto-shown back then
+      g.peekShown = g.names.map((_, s) => !!g.peekAcked[s] || g.phase !== "peek");
+    if (!g.history) g.history = [];
   } else {
     const name = (SETTINGS.name || "").trim() || "You";
     const names = [name, ...ROBOT_NAMES.slice(0, SETTINGS.players - 1)];
@@ -1428,7 +1831,10 @@ function startSolo(resume) {
   }
   S = Object.assign(S, { mode: "solo", g, seats: [], code: "", demo: false,
     schedKey: null, lastDiscardSeq: -1, claimExpiresAt: 0, peekKey: null,
-    lastToastSeq: 0, discardChangedAt: Date.now() - 2000 });
+    peekVisible: false, justShowed: false,
+    lastToastSeq: resume ? g.eventSeq : 0,
+    discardChangedAt: Date.now() - 2000 });
+  resetAnimState(resume ? g.eventSeq : 0);
   sync();
 }
 function newMatch() {
@@ -1438,6 +1844,7 @@ function newMatch() {
     S.g = createGame({ names: g.names, isAI: g.isAI,
       difficulty: g.difficulty, mode: g.mode });
     S.schedKey = null; S.lastDiscardSeq = -1; S.peekKey = null; S.lastToastSeq = 0;
+    S.peekVisible = false; resetAnimState(0);
     sync();
   }
 }
@@ -1591,6 +1998,7 @@ function startRoomGame() {
     isAI: seats.map(p => !!p.isAI),
     difficulty: SETTINGS.difficulty, mode: SETTINGS.matchMode });
   S.schedKey = null; S.lastDiscardSeq = -1; S.peekKey = null; S.lastToastSeq = 0;
+  S.peekVisible = false; resetAnimState(0);
   sync();
 }
 function joinRoom(name, code) {
@@ -1601,7 +2009,9 @@ function joinRoom(name, code) {
   if (code.length < 4) { renderHome("Enter the room code."); return; }
   S = Object.assign(S, { mode: "guest", code, seats: [], view: null, g: null,
     leaving: false, demo: false, lastToastSeq: 0, peekKey: null,
+    peekVisible: false, justShowed: false,
     lastDiscardSeq: -1, claimExpiresAt: 0 });
+  resetAnimState(0);
   renderConnecting("Joining " + code + "…", "");
   const mine = S;
   let joined = false, relayTried = false;
@@ -1672,14 +2082,17 @@ function guestOnMessage(msg) {
     const v = msg.view;
     if (v.discardSeq !== S.lastDiscardSeq) {
       S.lastDiscardSeq = v.discardSeq;
-      S.discardChangedAt = Date.now();
+      S.discardChangedAt = Date.now() + (reducedMotion() ? 0 : 700);
     }
-    if (v.stickClaim && !S.claimExpiresAt) S.claimExpiresAt = Date.now() + CLAIM_MS;
+    if (v.stickClaim && !S.claimExpiresAt)
+      S.claimExpiresAt = Date.now() + CLAIM_MS + (S.animating ? 900 : 0);
     if (!v.stickClaim) S.claimExpiresAt = 0;
     S.view = v;
     managePeek(v);
     handleEvent(v);
+    const pre = captureRects();
     renderGame(v);
+    enqueueEvents(v, pre);
     if (v.stickClaim && v.stickClaim.seat === v.mySeat) {
       clearBucket("timers");
       laterB(function tick() {
@@ -1731,6 +2144,7 @@ async function runDiagnostics() {
 }
 function leaveToHome() {
   clearTimers(); clearBucket("stickTimers");
+  resetAnimState(0); S.peekVisible = false;
   S.leaving = true;
   teardownPeer();
   S = Object.assign(S, { mode: "home", g: null, view: null, seats: [],
@@ -1808,7 +2222,10 @@ document.addEventListener("click", e => {
   else if (a === "takeDiscard") applyMyAction({ type: "takeDiscard" });
   else if (a === "discardDrawn") applyMyAction({ type: "discardDrawn" });
   else if (a === "callCambio") applyMyAction({ type: "callCambio" });
+  else if (a === "showPeek") applyMyAction({ type: "showPeek" });
   else if (a === "ackPeek") applyMyAction({ type: "ackPeek" });
+  else if (a === "history") { S.showHistory = !S.showHistory;
+    const v = currentView(); if (v) renderGame(v); }
   else if (a === "ackPowerPeek") applyMyAction({ type: "ackPowerPeek" });
   else if (a === "skipPower") applyMyAction({ type: "skipPower" });
   else if (a === "kingDecline") applyMyAction({ type: "kingDecline" });
@@ -1817,7 +2234,8 @@ document.addEventListener("click", e => {
   else if (a === "nextRound") {
     if (S.mode === "solo" || S.mode === "host") {
       if (nextRound(S.g, Math.random).ok) {
-        S.peekKey = null; S.schedKey = null; sync();
+        S.peekKey = null; S.schedKey = null; S.peekVisible = false;
+        S.justShowed = false; sync();
       }
     }
   }
@@ -1828,7 +2246,8 @@ document.addEventListener("keydown", e => {
     document.querySelector('[data-action="join"]').click();
 });
 
-/* --- demo states for screenshot audits (?demo=peek|turn|drawn|power|stick|reveal|six) --- */
+/* --- demo states for screenshot audits
+   (?demo=peek|peekshow|opppeek|blindswap|history|turn|drawn|power|stick|reveal|six) --- */
 function demoState(kind) {
   const n = kind === "six" ? 6 : 4;
   const names = ["You", ...ROBOT_NAMES.slice(0, n - 1)];
@@ -1847,8 +2266,42 @@ function demoState(kind) {
   g.deck = shuffledDeck(() => 0.37).slice(0, 30);
   S = Object.assign(S, { mode: "solo", g, demo: true, code: "",
     lastDiscardSeq: g.discardSeq, discardChangedAt: Date.now() - 5000,
-    claimExpiresAt: 0, peekKey: null, lastToastSeq: 9999 });
-  if (kind === "peek") { /* stay in peek phase */ }
+    claimExpiresAt: 0, peekKey: null, lastToastSeq: 9999,
+    peekVisible: false, showHistory: false, highlightKeys: {} });
+  const demoEvent = (kind2, data) => {
+    const e = Object.assign({ seq: ++g.eventSeq, kind: kind2 }, data);
+    e.label = publicEventLabel(g, e);
+    g.history.push(e); g.lastEvent = e;
+    return e;
+  };
+  if (kind === "peek") { /* pre-show: bottom two face down, Show button */ }
+  else if (kind === "peekshow") {
+    g.peekShown[0] = true;
+    demoEvent("initPeek", { seat: 0 });
+  }
+  else if (kind === "opppeek" || kind === "blindswap" || kind === "history") {
+    g.peekShown = names.map(() => true);
+    g.peekAcked = names.map(() => true);
+    g.phase = "turn"; g.turn = 1;
+    demoEvent("draw", { seat: 1 });
+    demoEvent("discard", { seat: 1, card: C(9,1), power: "peekOpp" });
+    if (kind === "opppeek") {
+      g.phase = "power";
+      g.power = { type: "peekOpp", seat: 1, stage: "viewing",
+        ownSlot: null, targetSeat: 0, targetSlot: 2 };
+      demoEvent("peek", { seat: 1, power: "peekOpp", targetSeat: 0, targetSlot: 2 });
+      S.highlightKeys = { "0:2": "looking" };
+    } else if (kind === "blindswap") {
+      demoEvent("blindSwap", { seat: 1, ownSlot: 1, targetSeat: 2, targetSlot: 3 });
+      g.turn = 2;
+      S.highlightKeys = { "1:1": "target", "2:3": "target" };
+    } else {
+      demoEvent("peek", { seat: 1, power: "peekOpp", targetSeat: 0, targetSlot: 2 });
+      demoEvent("swap", { seat: 2, slot: 0, card: C(12,3), from: "deck" });
+      demoEvent("stickGood", { seat: 3, slot: 1, card: C(12,0) });
+      S.showHistory = true;
+    }
+  }
   else {
     g.peekAcked = names.map(() => true);
     g.phase = "turn"; g.turn = 0;
@@ -1861,7 +2314,10 @@ function demoState(kind) {
     if (kind === "reveal") { g.caller = 2; scoreRound(g, null); }
   }
   const v = viewFor(g, 0);
-  if (kind === "peek") { S.peekVisible = true; S.peekKey = "demo"; }
+  if (kind === "peekshow") {
+    S.peekVisible = true; S.peekKey = "demo";
+    S.initPeekEndsAt = Date.now() + 2100;
+  }
   renderGame(v);
 }
 

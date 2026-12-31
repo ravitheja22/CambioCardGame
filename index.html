@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Cambio — the memory card game for 2–6 players. Peek, swap, stick matching cards, and call Cambio when your hand is lowest. Play vs robots or friends by room code.">
-<meta name="cambio-build" content="df96d280cf3b">
+<meta name="cambio-build" content="500eb65ba8ed">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1368,6 +1368,19 @@ function renderGame(v) {
   </div>`;
   if (v.phase === "roundEnd" || v.phase === "matchEnd") html += scoresHtml(v);
   $("#app").innerHTML = html;
+  if (S.scrollToMine) {
+    S.scrollToMine = false;
+    const mine = document.querySelector(".mine");
+    if (mine) mine.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth",
+      block: "center" });
+  }
+  if (myTurn && v.phase === "turn" && lockLeft > 0 && !S.lockTimer) {
+    S.lockTimer = setTimeout(() => {
+      S.lockTimer = null;
+      const cur = currentView();
+      if (cur && S.mode !== "home") renderGame(cur);
+    }, lockLeft + 60);
+  }
 }
 function scoresHtml(v) {
   const me = v.mySeat;
@@ -1624,6 +1637,7 @@ function managePeek(v) {
     S.justShowed = false;
     if (!freshShow) { S.peekVisible = false; return; } // resumed after look
     S.peekVisible = true;
+    S.scrollToMine = true;
     S.initPeekEndsAt = Date.now() + INIT_PEEK_MS;
     clearTimeout(S.peekTimer);
     const tick = () => {

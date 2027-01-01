@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Cambio — the memory card game for 2–6 players. Peek, swap, stick matching cards, and call Cambio when your hand is lowest. Play vs robots or friends by room code.">
-<meta name="cambio-build" content="5181b0d909af">
+<meta name="cambio-build" content="e55057e757ce">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -117,7 +117,7 @@ input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--border);
 .opps.n2{grid-template-columns:1fr 1fr}
 .opps.n3,.opps.n4,.opps.n5{grid-template-columns:repeat(3,1fr)}
 @media (max-width:520px){.opps.n4,.opps.n5{grid-template-columns:repeat(3,1fr)}
-  .opp .grid{max-width:104px}.mygrid{grid-template-columns:repeat(2,minmax(0,100px))}
+  .opps .opp .grid{max-width:84px}.mygrid{grid-template-columns:repeat(2,minmax(0,100px))}
   .pile{width:66px}}
 .opp{background:var(--surface);border:1px solid var(--border);border-radius:14px;
   padding:8px 8px 10px;position:relative;transition:box-shadow .2s ease}
@@ -274,13 +274,138 @@ input[type=text]{width:100%;padding:12px 14px;border:1px solid var(--border);
   .slot,.pile,.opp,.mine{transition:none}
 }
 @media (min-width:700px){
-  .mygrid{grid-template-columns:repeat(2,132px)}
+  .mygrid{grid-template-columns:repeat(2,88px)}
   .pile{width:88px}
+}
+
+/* ===== Audit redesign: 100dvh board, no excessive scroll (items 21-30) =====
+   This section is LAST so responsive overrides win over base styles. */
+#app{max-width:1120px}
+.board{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 76px)}
+.prompt{padding:2px 4px 2px;font-size:17px}
+.prompt.turnmine{color:var(--accent)}
+.opps{margin:2px 0;gap:7px}
+.opps.n1,.opps.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opps.n3,.opps.n4,.opps.n5{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opp{padding:7px 6px 8px;min-width:0}
+.opp.turn{box-shadow:0 0 0 3px var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.mine.turn{box-shadow:0 0 0 3px var(--accent)}
+.turnbadge{position:absolute;top:-9px;right:8px;background:var(--accent);color:#fff;
+  font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:999px;z-index:2}
+.opps .opp .grid{max-width:76px}
+.opps.n1 .grid,.opps.n2 .grid{max-width:118px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.extrow{display:flex;gap:5px;justify-content:center;margin-top:5px;flex-wrap:wrap}
+.extrow .slot{width:38px;flex:none}
+.extlabel{width:100%;text-align:center;font-size:10px;font-weight:800;
+  color:var(--secondary);text-transform:uppercase;letter-spacing:.05em}
+.mine .extrow .slot{width:56px}
+.center{padding:9px 10px;margin-bottom:0}
+.piles{gap:20px}
+.pile{width:62px}
+.actions{min-height:48px;align-items:stretch}
+.actions .btn{padding:11px}
+.mine{padding:9px 10px;margin-top:auto}
+.mygrid{grid-template-columns:repeat(2,minmax(0,92px));gap:8px}
+.mygrid .corner{font-size:17px}
+.stickwrap{margin-top:8px}
+.sticklabel{font-size:12px;font-weight:800;color:var(--secondary);text-align:center;margin-top:4px}
+.stickbar.lock>div{background:var(--accent)}
+.drawninfo{font-size:15px;font-weight:800;line-height:1.35}
+.drawninfo .sub{display:block;font-size:13px;color:var(--secondary);font-weight:700}
+.face.red{color:#C81E1E}
+.face .kingtag{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);white-space:nowrap;max-width:96%;
+  font-size:8px;font-weight:800;letter-spacing:.05em;padding:1px 5px;border-radius:99px;
+  background:#17181C;color:#fff;white-space:nowrap}
+.face.red .kingtag{background:#C81E1E}
+.mini .corner{font-size:12px}.mini .big svg{width:50%;height:50%}
+.seatstate{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.seatstate.connected{background:#12B76A}.seatstate.reconnecting{background:#F79009}
+.seatstate.disconnected,.seatstate.robot{background:#98A2B3}
+.persontag{font-size:10px;font-weight:800;color:var(--secondary);text-transform:capitalize}
+.historydrawer{position:fixed;inset:auto 0 0 0;z-index:55;background:var(--surface);
+  border-top:1px solid var(--border);border-radius:18px 18px 0 0;
+  max-height:62dvh;overflow:auto;padding:14px 18px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:var(--shadow-lift)}
+.historydrawer h2{margin:0 0 6px;font-size:16px}
+.history li{display:flex;gap:8px;align-items:flex-start}
+.history .dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:4px}
+.history li.roundsep{font-weight:800;color:var(--ink);text-transform:uppercase;
+  font-size:11px;letter-spacing:.06em}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button:focus-visible,input:focus-visible,.slot:focus-visible,.pile:focus-visible{
+  outline:3px solid var(--accent);outline-offset:2px}
+.revealSeq{display:grid;gap:8px;margin:10px 0}
+.revealRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+.revealRow.win{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
+.revealCards{display:flex;gap:4px}
+.revealCards .rc{position:relative;width:38px;aspect-ratio:5/7}
+.revealCards .face{position:absolute;inset:0}
+.revealCards .corner{font-size:9px}.revealCards .corner svg{width:6px;height:6px}
+.revealCards .big svg{width:44%;height:44%}
+.statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.statbox{background:var(--chip);border-radius:12px;padding:10px;text-align:center}
+.statbox b{display:block;font-size:19px}.statbox span{font-size:11px;font-weight:700;color:var(--secondary)}
+.tutstep{min-height:120px}
+@media (max-width:520px){
+  #app{padding:8px 8px calc(10px + env(safe-area-inset-bottom))}
+  .topbar{padding-bottom:4px}.logo{font-size:19px}.iconbtn{width:34px;height:34px}
+  .opps .opp .grid{max-width:52px}.opps.n1 .opp .grid,.opps.n2 .opp .grid{max-width:84px}
+  .opps.n3 .opp .grid{max-width:66px}.persontag{display:none}
+  .board:has(.opps.n1) .mygrid,.board:has(.opps.n2) .mygrid,.board:has(.opps.n3) .mygrid{
+    grid-template-columns:repeat(2,minmax(0,74px))}
+  .opphead{margin-bottom:4px}.oppname{font-size:12px}
+  .pile{width:56px}.pilelabel{font-size:11px;margin-top:3px}
+  .mygrid{grid-template-columns:repeat(2,minmax(0,60px))}.pile{width:46px}
+  .center{padding:6px 8px}.actions{margin-top:6px;min-height:40px}.actions .btn{padding:8px;font-size:15px}
+  .opp{padding:5px}.opphead{margin-bottom:3px}.opphead .avatar{width:20px;height:20px}
+  .prompt{padding:0 4px 2px}.stickwrap{margin-top:4px}.lastaction{margin-top:6px;padding:5px 8px}
+  .mine{padding:6px}.minehead{margin-bottom:4px}.board{gap:6px}
+  .minehead{margin-bottom:6px}
+  .prompt{font-size:15.5px;min-height:20px}
+  .lastaction{margin-top:8px;padding:7px 10px;font-size:12.5px}
+  .extrow .slot{width:32px}.mine .extrow .slot{width:48px}
+}
+@media (max-width:340px){
+  .opps .opp .grid{max-width:54px}.mygrid{grid-template-columns:repeat(2,minmax(0,76px))}
+  .pile{width:50px}.seg button{min-width:44px;padding:9px 3px;font-size:13px}
+}
+.board .sidepanel{display:none}
+@media (min-width:521px) and (max-width:899px){
+  .opps .opp .grid{max-width:64px}.mygrid{grid-template-columns:repeat(2,minmax(0,72px))}
+  .pile{width:54px}.center{padding:8px}.actions .btn{padding:9px}.opp{padding:6px}
+}
+@media (min-width:900px){
+  .board{display:grid;grid-template-columns:minmax(0,1fr) 300px;
+    grid-template-areas:"prompt prompt" "opps side" "center side" "mine side";
+    align-items:start;min-height:0}
+  .board .prompt{grid-area:prompt}.board .opps{grid-area:opps}
+  .board .center{grid-area:center}.board .mine{grid-area:mine;margin-top:0}
+  .board .sidepanel{display:block;grid-area:side;position:sticky;top:10px}
+  .opps.n3,.opps.n4,.opps.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .opps.n1,.opps.n2{grid-template-columns:repeat(2,minmax(0,220px))}
+  .opps .opp .grid{max-width:72px}
+  .mygrid{grid-template-columns:repeat(2,minmax(0,80px))}
+  .pile{width:58px}.center{padding:8px}.actions .btn{padding:9px}
+  .opp{padding:6px}.mine{padding:8px}
+  .historydrawer{inset:0 0 0 auto;width:360px;max-height:none;border-radius:0}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .board{display:grid;grid-template-columns:1fr 1fr;min-height:0;
+    grid-template-areas:"prompt prompt" "opps center" "opps mine";align-items:start}
+  .board .prompt{grid-area:prompt}.board .opps{grid-area:opps}
+  .board .center{grid-area:center}.board .mine{grid-area:mine}
+  .board .sidepanel{display:none}
+  .opps .opp .grid{max-width:40px}
+  .mygrid{grid-template-columns:repeat(2,minmax(0,44px))}
+  .pile{width:38px}.prompt{font-size:14px;padding:0}.opp{padding:4px}
+  .center{padding:5px}.actions .btn{padding:6px}.mine{padding:5px}
 }
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"></div><div id="live" class="sr-only" aria-live="polite"></div>
 <div id="fx"></div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -299,15 +424,22 @@ const SUITS = ["spades", "hearts", "diamonds", "clubs"]; // 0,1,2,3
 const suitOf = c => Math.floor(c / 13);
 const rankOf = c => (c % 13) + 1;                 // 1=A .. 11=J 12=Q 13=K
 const isRed = c => suitOf(c) === 1 || suitOf(c) === 2;
-const valueOf = c => (rankOf(c) === 13 && isRed(c)) ? -1 : rankOf(c);
+const DEFAULT_RULES = { startCards: 4, matchLimit: 50, cambioPenalty: 5,
+  peekMs: 3000, stickLockMs: 1500, turnTimerSec: 0, redKingValue: -1,
+  powers: { peekOwn: true, peekOpp: true, blindSwap: true, king: true } };
+const rulesOf = g => (g && g.rules) || DEFAULT_RULES;
+const valueOf = (c, g) => (rankOf(c) === 13 && isRed(c))
+  ? rulesOf(g).redKingValue : rankOf(c);
 const rankLabel = c => ["A","2","3","4","5","6","7","8","9","10","J","Q","K"][rankOf(c) - 1];
-const powerOf = c => {
+const powerOf = (c, g) => {
   const r = rankOf(c);
-  if (r === 7 || r === 8) return "peekOwn";
-  if (r === 9 || r === 10) return "peekOpp";
-  if (r === 11 || r === 12) return "blindSwap";
-  if (r === 13 && !isRed(c)) return "king";
-  return null; // red K is just -1, no power
+  let p = null;
+  if (r === 7 || r === 8) p = "peekOwn";
+  else if (r === 9 || r === 10) p = "peekOpp";
+  else if (r === 11 || r === 12) p = "blindSwap";
+  else if (r === 13 && !isRed(c)) p = "king";
+  if (p && rulesOf(g).powers && rulesOf(g).powers[p] === false) return null;
+  return p; // red K is just its value, no power
 };
 function shuffledDeck(rng) {
   const d = Array.from({ length: 52 }, (_, i) => i);
@@ -318,13 +450,13 @@ function shuffledDeck(rng) {
   return d;
 }
 const occupied = (g, s) => g.grids[s].map((c, i) => c === null ? -1 : i).filter(i => i >= 0);
-const handTotal = (g, s) => g.grids[s].reduce((t, c) => t + (c === null ? 0 : valueOf(c)), 0);
+const handTotal = (g, s) => g.grids[s].reduce((t, c) => t + (c === null ? 0 : valueOf(c, g)), 0);
 const topDiscard = g => g.discard.length ? g.discard[g.discard.length - 1] : null;
 const nextSeat = (g, s) => (s + 1) % g.playerCount;
 
 const SLOT_NAMES = ["top-left", "top-right", "bottom-left", "bottom-right"];
 const slotName = slot => slot < 4 ? SLOT_NAMES[slot]
-  : "extra card " + (slot - 3);
+  : "penalty card " + (slot - 3);
 /* Public label for an event: actor + target + slot positions, so every
    change can be tracked. Never includes a private card value — the only
    cards named are ones already face-up on the discard or revealed by a
@@ -365,7 +497,8 @@ function publicEventLabel(g, e) {
     case "stickGood": return n(e.seat) + " stuck the " + rankLabel(e.card) +
       " from their " + slotName(e.slot);
     case "stickBad": return n(e.seat) + " stuck wrong — " + rankLabel(e.card) +
-      " revealed, penalty card added";
+      " revealed" + (e.penSlot === null || e.penSlot === undefined
+        ? ", no penalty card available" : ", penalty card added");
     case "cambio": return n(e.seat) + " called Cambio — one last turn each";
     case "reshuffle": return "Discard reshuffled into the deck";
     case "roundEnd": return e.emptySeat !== null && e.emptySeat !== undefined
@@ -374,7 +507,7 @@ function publicEventLabel(g, e) {
   }
 }
 function emit(g, kind, data) {
-  const e = Object.assign({ seq: ++g.eventSeq, kind }, data || {});
+  const e = Object.assign({ seq: ++g.eventSeq, kind, round: g.round, matchId: g.matchId }, data || {});
   // Animation/history payloads are public: strip any card value that is
   // not already face-up for everyone.
   if (!["takeDiscard", "swap", "discard", "stickGood", "stickBad"].includes(kind))
@@ -443,17 +576,31 @@ function memSwap(g, s1, sl1, s2, sl2) {
     if (k2 !== undefined) memLearn(g, o, s1, sl1, k2);
   }
 }
-function memDecay(g, rng) {
-  const p = { easy: 0.07, medium: 0.025, hard: 0.004 }[g.difficulty] || 0.025;
-  for (let s = 0; s < g.playerCount; s++) {
+function memDecay(g, rng, seat) {
+  // Decay once per robot's OWN turn (not after every player's turn), so
+  // forgetting does not scale with player count. Personality adjusts rate.
+  const base = { easy: 0.07, medium: 0.025, hard: 0.004 }[g.difficulty] || 0.025;
+  const seats = seat === undefined
+    ? Array.from({ length: g.playerCount }, (_, i) => i) : [seat];
+  for (const s of seats) {
     if (!g.isAI[s]) continue;
+    const pers = (g.personalities || [])[s];
+    const mult = pers === "memory" ? 0.35 : pers === "risky" ? 1.6 : 1;
+    const p = Math.min(0.5, base * mult);
     for (const k of Object.keys(g.mem[s].own)) if (rng() < p) delete g.mem[s].own[k];
     for (const k of Object.keys(g.mem[s].opp)) if (rng() < p) delete g.mem[s].opp[k];
   }
 }
 
 function createGame(opts) {
+  const rules = Object.assign({}, DEFAULT_RULES, opts.rules || {});
+  rules.powers = Object.assign({}, DEFAULT_RULES.powers,
+    (opts.rules || {}).powers || {});
   const g = {
+    matchId: opts.matchId || ("m" + Math.random().toString(36).slice(2, 10) +
+      Date.now().toString(36)),
+    rules,
+    personalities: opts.personalities || opts.names.map(() => "balanced"),
     playerCount: opts.names.length,
     names: opts.names.slice(),
     isAI: opts.isAI.slice(),
@@ -476,8 +623,20 @@ function startRound(g, rng, fixedDeck) {
   g.round++;
   g.dealer = nextSeat(g, g.dealer);
   g.deck = fixedDeck ? fixedDeck.slice() : shuffledDeck(rng);
-  g.grids = Array.from({ length: g.playerCount }, () =>
-    [g.deck.pop(), g.deck.pop(), g.deck.pop(), g.deck.pop()]);
+  const startN = Math.max(2, Math.min(6, rulesOf(g).startCards || 4));
+  g.grids = Array.from({ length: g.playerCount }, () => {
+    const grid = [null, null, null, null];
+    // Fill main 2x2 first; a 5th/6th starting card goes to extension slots.
+    for (let i = 0; i < startN; i++) {
+      if (i < 4) grid[i] = g.deck.pop(); else grid.push(g.deck.pop());
+    }
+    if (startN < 4) { // keep bottom-two peek meaningful: slots 2,3 filled
+      grid[2] = grid[startN - 2]; grid[3] = grid[startN - 1];
+      for (let i = 0; i < startN - 2; i++) grid[i] = grid[i];
+      for (let i = startN - 2; i < 2; i++) grid[i] = null;
+    }
+    return grid;
+  });
   g.discard = [];
   discardPush(g, g.deck.pop());           // flip first discard
   g.phase = "peek";
@@ -491,8 +650,8 @@ function startRound(g, rng, fixedDeck) {
   g.emptySeat = null; g.winners = null;
   memInit(g);
   for (let s = 0; s < g.playerCount; s++) {  // bottom two: slots 2,3
-    memLearn(g, s, s, 2, g.grids[s][2]);
-    memLearn(g, s, s, 3, g.grids[s][3]);
+    if (g.grids[s][2] !== null) memLearn(g, s, s, 2, g.grids[s][2]);
+    if (g.grids[s][3] !== null) memLearn(g, s, s, 3, g.grids[s][3]);
   }
   emit(g, "deal", { round: g.round });
   return g;
@@ -502,14 +661,14 @@ const no = error => ({ ok: false, error });
 
 function showInitialPeek(g, seat) {
   if (g.phase !== "peek" || g.peekAcked[seat] || g.peekShown[seat])
-    return no("cannot show");
+    return no("You already looked at your bottom two");
   g.peekShown[seat] = true;
   emit(g, "initPeek", { seat });
   return ok();
 }
 function ackPeek(g, seat) {
   if (g.phase !== "peek" || g.peekAcked[seat] || !g.peekShown[seat])
-    return no("not peeking");
+    return no("Finish looking at your bottom two first");
   g.peekAcked[seat] = true;
   emit(g, "initPeekDone", { seat });
   if (g.peekAcked.every(Boolean)) {
@@ -523,9 +682,9 @@ function stickAllowed(g) {
     g.caller === null && !g.matchOver && topDiscard(g) !== null;
 }
 function callCambio(g, seat) {
-  if (g.phase !== "turn" || seat !== g.turn) return no("not your turn");
-  if (g.caller !== null) return no("already called");
-  if (g.stickClaim) return no("stick in progress");
+  if (g.phase !== "turn" || seat !== g.turn) return no("Not your turn");
+  if (g.caller !== null) return no("Cambio was already called");
+  if (g.stickClaim) return no("Wait for the stick to resolve");
   g.caller = seat;
   g.finalQueue = [];
   let s = nextSeat(g, seat);
@@ -534,19 +693,23 @@ function callCambio(g, seat) {
   emit(g, "cambio", { seat });
   return ok();
 }
+function deckAvailable(g) { return g.deck.length > 0 || g.discard.length > 1; }
 function drawDeck(g, seat, rng) {
-  if (g.phase !== "turn" || seat !== g.turn) return no("not your turn");
-  if (g.stickClaim) return no("stick in progress");
+  if (g.phase !== "turn" || seat !== g.turn) return no("Not your turn");
+  if (g.stickClaim) return no("Wait for the stick to resolve");
+  if (!deckAvailable(g))
+    return no(g.discard.length ? "Deck is empty — take the discard"
+                                : "No cards left to draw");
   const card = drawFromDeck(g, rng);
-  if (card === null) return no("deck empty");
+  if (card === null) return no("Deck is empty — take the discard");
   g.drawn = card; g.drawnFrom = "deck"; g.phase = "drawn";
   emit(g, "draw", { seat });
   return ok({ card });
 }
 function takeDiscard(g, seat) {
-  if (g.phase !== "turn" || seat !== g.turn) return no("not your turn");
-  if (g.stickClaim) return no("stick in progress");
-  if (!g.discard.length) return no("no discard");
+  if (g.phase !== "turn" || seat !== g.turn) return no("Not your turn");
+  if (g.stickClaim) return no("Wait for the stick to resolve");
+  if (!g.discard.length) return no("There is no discard to take");
   g.drawn = g.discard.pop(); g.drawnFrom = "discard"; g.phase = "drawn";
   g.discardSeq++; // top changed
   emit(g, "takeDiscard", { seat, card: g.drawn });
@@ -554,7 +717,7 @@ function takeDiscard(g, seat) {
 }
 function endTurn(g, rng) {
   g.drawn = null; g.drawnFrom = null; g.power = null; g.privatePeek = null;
-  memDecay(g, rng || Math.random);
+  memDecay(g, rng || Math.random, g.turn);
   if (g.caller !== null) {
     g.finalQueue = g.finalQueue.filter(s => s !== g.turn);
     if (!g.finalQueue.length) { scoreRound(g, null); return; }
@@ -565,9 +728,10 @@ function endTurn(g, rng) {
   g.phase = "turn";
 }
 function swapDrawn(g, seat, slot, rng) {
-  if (g.phase !== "drawn" || seat !== g.turn) return no("nothing drawn");
+  if (g.stickClaim) return no("Wait for the stick to resolve");
+  if (g.phase !== "drawn" || seat !== g.turn) return no("Draw a card first");
   if (g.grids[seat][slot] === null || g.grids[seat][slot] === undefined)
-    return no("empty slot");
+    return no("That slot is empty");
   const old = g.grids[seat][slot];
   const takenPublic = g.drawnFrom === "discard";
   g.grids[seat][slot] = g.drawn;
@@ -582,12 +746,13 @@ function swapDrawn(g, seat, slot, rng) {
   return ok();
 }
 function discardDrawn(g, seat, rng) {
-  if (g.phase !== "drawn" || seat !== g.turn) return no("nothing drawn");
-  if (g.drawnFrom !== "deck") return no("must swap a taken discard");
+  if (g.stickClaim) return no("Wait for the stick to resolve");
+  if (g.phase !== "drawn" || seat !== g.turn) return no("Draw a card first");
+  if (g.drawnFrom !== "deck") return no("A taken discard must be swapped in");
   const card = g.drawn;
   discardPush(g, card);
   g.drawn = null; g.drawnFrom = null;
-  const power = powerOf(card);
+  const power = powerOf(card, g);
   emit(g, "discard", { seat, card, power });
   if (power) {
     g.phase = "power";
@@ -597,28 +762,28 @@ function discardDrawn(g, seat, rng) {
   return ok({ power });
 }
 function skipPower(g, seat, rng) {
-  if (g.phase !== "power" || seat !== g.turn) return no("no power");
+  if (g.phase !== "power" || seat !== g.turn) return no("No power to use");
   emit(g, "powerSkip", { seat, power: g.power.type });
   endTurn(g, rng);
   return ok();
 }
 function powerChoose(g, seat, targetSeat, slot) {
-  if (g.phase !== "power" || seat !== g.turn) return no("no power");
+  if (g.phase !== "power" || seat !== g.turn) return no("No power to use");
   const p = g.power;
-  if (p.stage !== "choose" && p.stage !== "chooseOpp") return no("wrong stage");
-  if (targetSeat < 0 || targetSeat >= g.playerCount) return no("bad target");
+  if (p.stage !== "choose" && p.stage !== "chooseOpp") return no("Finish the current step first");
+  if (targetSeat < 0 || targetSeat >= g.playerCount) return no("Pick a valid card");
   if (g.grids[targetSeat][slot] === null || g.grids[targetSeat][slot] === undefined)
-    return no("empty slot");
-  if (p.type === "peekOwn" && targetSeat !== seat) return no("peek your own");
-  if (p.type === "peekOpp" && targetSeat === seat) return no("peek an opponent");
+    return no("That slot is empty");
+  if (p.type === "peekOwn" && targetSeat !== seat) return no("7/8 peeks at your own card");
+  if (p.type === "peekOpp" && targetSeat === seat) return no("9/10 peeks at an opponent's card");
   if (p.type === "blindSwap") {
     if (p.stage === "choose") {
-      if (targetSeat !== seat) return no("pick your card first");
+      if (targetSeat !== seat) return no("Pick your card first");
       p.ownSlot = slot; p.stage = "chooseOpp";
       emit(g, "powerPick", { seat, power: p.type, ownSlot: slot });
       return ok();
     }
-    if (targetSeat === seat) return no("pick an opponent");
+    if (targetSeat === seat) return no("Pick an opponent's card");
     const mine = g.grids[seat][p.ownSlot];
     g.grids[seat][p.ownSlot] = g.grids[targetSeat][slot];
     g.grids[targetSeat][slot] = mine;
@@ -636,9 +801,9 @@ function powerChoose(g, seat, targetSeat, slot) {
   return ok({ card });
 }
 function ackPowerPeek(g, seat, rng) {
-  if (g.phase !== "power" || seat !== g.turn) return no("no power");
+  if (g.phase !== "power" || seat !== g.turn) return no("No power to use");
   const p = g.power;
-  if (p.stage !== "viewing") return no("not viewing");
+  if (p.stage !== "viewing") return no("Nothing to confirm");
   if (p.type === "king" && p.targetSeat !== seat) {
     p.stage = "kingDecide";       // may swap peeked card with own
     g.privatePeek = null;
@@ -650,11 +815,11 @@ function ackPowerPeek(g, seat, rng) {
   return ok();
 }
 function kingSwap(g, seat, ownSlot, rng) {
-  if (g.phase !== "power" || seat !== g.turn) return no("no power");
+  if (g.phase !== "power" || seat !== g.turn) return no("No power to use");
   const p = g.power;
-  if (p.type !== "king" || p.stage !== "kingDecide") return no("not deciding");
+  if (p.type !== "king" || p.stage !== "kingDecide") return no("No King swap to decide");
   if (g.grids[seat][ownSlot] === null || g.grids[seat][ownSlot] === undefined)
-    return no("empty slot");
+    return no("That slot is empty");
   const peeked = g.grids[p.targetSeat][p.targetSlot];
   const mine = g.grids[seat][ownSlot];
   g.grids[seat][ownSlot] = peeked;
@@ -666,31 +831,36 @@ function kingSwap(g, seat, ownSlot, rng) {
   return ok();
 }
 function kingDecline(g, seat, rng) {
-  if (g.phase !== "power" || seat !== g.turn) return no("no power");
-  if (g.power.type !== "king" || g.power.stage !== "kingDecide") return no("not deciding");
+  if (g.phase !== "power" || seat !== g.turn) return no("No power to use");
+  if (g.power.type !== "king" || g.power.stage !== "kingDecide") return no("No King swap to decide");
   emit(g, "kingDecline", { seat });
   endTurn(g, rng);
   return ok();
 }
 function stickClaim(g, seat) {
-  if (!stickAllowed(g)) return no("sticking closed");
-  if (g.stickClaim) return no("stick already claimed");
-  if (!occupied(g, seat).length) return no("no cards");
-  g.stickClaim = { seat };
-  emit(g, "stickClaim", { seat });
+  if (!stickAllowed(g)) return no("Sticking is closed right now");
+  if (g.stickClaim) return no("Another player claimed this stick");
+  if (!occupied(g, seat).length) return no("You have no cards to stick");
+  g.stickClaim = { seat, discardSeq: g.discardSeq, top: topDiscard(g) };
+  emit(g, "stickClaim", { seat, discardSeq: g.discardSeq });
   return ok();
 }
 function stickCancel(g, seat) {
-  if (!g.stickClaim || g.stickClaim.seat !== seat) return no("no claim");
+  if (!g.stickClaim || g.stickClaim.seat !== seat) return no("No stick claimed");
   g.stickClaim = null;
   emit(g, "stickCancel", { seat });
   return ok();
 }
 function stickPick(g, seat, slot, rng) {
-  if (!g.stickClaim || g.stickClaim.seat !== seat) return no("no claim");
-  if (!stickAllowed(g)) { g.stickClaim = null; return no("sticking closed"); }
+  if (!g.stickClaim || g.stickClaim.seat !== seat) return no("No stick claimed");
+  if (g.stickClaim.discardSeq !== undefined &&
+      g.stickClaim.discardSeq !== g.discardSeq) {
+    g.stickClaim = null;
+    return no("The discard changed — stick cancelled, no penalty");
+  }
+  if (!stickAllowed(g)) { g.stickClaim = null; return no("Sticking is closed right now"); }
   const card = g.grids[seat][slot];
-  if (card === null || card === undefined) return no("empty slot");
+  if (card === null || card === undefined) return no("That slot is empty");
   g.stickClaim = null;
   if (rankOf(card) === rankOf(topDiscard(g))) {
     g.grids[seat][slot] = null;
@@ -720,11 +890,14 @@ function scoreRound(g, emptySeat) {
   } else if (g.caller !== null) {
     const mine = g.rawTotals[g.caller];
     const strictlyLowest = g.rawTotals.every((t, s) => s === g.caller || mine < t);
-    if (!strictlyLowest) g.penalty = 5;
+    if (!strictlyLowest) g.penalty = rulesOf(g).cambioPenalty;
   }
   g.roundScores = g.rawTotals.map((t, s) => t + (s === g.caller ? g.penalty : 0));
+  const bestRound = Math.min(...g.roundScores);
+  g.roundWinners = g.roundScores.map((t, s) => t === bestRound ? s : -1)
+    .filter(s => s >= 0);
   g.totals = g.totals.map((t, s) => t + g.roundScores[s]);
-  const reached = g.totals.some(t => t >= 50);
+  const reached = g.totals.some(t => t >= rulesOf(g).matchLimit);
   if (g.mode === "single" || reached) {
     g.matchOver = true;
     g.phase = "matchEnd";
@@ -734,7 +907,7 @@ function scoreRound(g, emptySeat) {
   emit(g, "roundEnd", { caller: g.caller, emptySeat: g.emptySeat, penalty: g.penalty });
 }
 function nextRound(g, rng) {
-  if (g.phase !== "roundEnd" || g.matchOver) return no("round not over");
+  if (g.phase !== "roundEnd" || g.matchOver) return no("The round is not over");
   startRound(g, rng);
   return ok();
 }
@@ -742,7 +915,9 @@ function nextRound(g, rng) {
 function viewFor(g, seat) {
   const reveal = g.phase === "roundEnd" || g.phase === "matchEnd";
   const v = {
-    mySeat: seat, playerCount: g.playerCount, names: g.names.slice(),
+    mySeat: seat, matchId: g.matchId, rules: rulesOf(g),
+    personalities: (g.personalities || []).slice(),
+    playerCount: g.playerCount, names: g.names.slice(),
     isAI: g.isAI.slice(), mode: g.mode, difficulty: g.difficulty,
     totals: g.totals.slice(), round: g.round, dealer: g.dealer,
     phase: g.phase, turn: g.turn, caller: g.caller,
@@ -750,7 +925,8 @@ function viewFor(g, seat) {
     grids: g.grids.map(gr => gr.map(c => c === null ? null : "down")),
     discardTop: topDiscard(g), discardCount: g.discard.length,
     deckCount: g.deck.length, discardSeq: g.discardSeq,
-    stickClaim: g.stickClaim ? { seat: g.stickClaim.seat } : null,
+    deckAvailable: deckAvailable(g),
+    stickClaim: g.stickClaim ? { seat: g.stickClaim.seat, discardSeq: g.stickClaim.discardSeq } : null,
     stickAllowed: stickAllowed(g),
     lastEvent: g.lastEvent, matchOver: g.matchOver,
     roundScores: reveal ? g.roundScores.slice() : null,
@@ -758,11 +934,12 @@ function viewFor(g, seat) {
     penalty: reveal ? g.penalty : 0,
     emptySeat: reveal ? g.emptySeat : null,
     winners: reveal && g.winners ? g.winners.slice() : null,
+    roundWinners: reveal && g.roundWinners ? g.roundWinners.slice() : null,
     revealGrids: reveal ? g.grids.map(gr => gr.slice()) : null,
     myPeek: null, myDrawn: null, drawnFrom: null, power: null,
     peekAcked: g.peekAcked.slice(),
     peekShown: (g.peekShown || g.names.map(() => false)).slice(),
-    history: (g.history || []).slice(-14),
+    history: (g.history || []).slice(-40),
   };
   if (g.phase === "peek" && g.peekShown && g.peekShown[seat] && !g.peekAcked[seat])
     v.myPeek = { seat, slots: [2, 3], cards: [g.grids[seat][2], g.grids[seat][3]] };
@@ -785,13 +962,13 @@ function aiKnown(g, seat) { return g.mem[seat].own; }
 function aiEstTotal(g, seat) {
   const known = aiKnown(g, seat);
   return occupied(g, seat).reduce((t, sl) =>
-    t + (known[sl] !== undefined ? valueOf(known[sl]) : UNKNOWN_AVG), 0);
+    t + (known[sl] !== undefined ? valueOf(known[sl], g) : UNKNOWN_AVG), 0);
 }
 function aiWorstSlot(g, seat) { // highest known value, else an unknown slot
   const known = aiKnown(g, seat);
   let best = null, bestVal = -Infinity;
   for (const sl of occupied(g, seat)) {
-    const v = known[sl] !== undefined ? valueOf(known[sl]) : UNKNOWN_AVG;
+    const v = known[sl] !== undefined ? valueOf(known[sl], g) : UNKNOWN_AVG;
     if (v > bestVal) { bestVal = v; best = sl; }
   }
   return { slot: best, value: bestVal };
@@ -821,16 +998,20 @@ function aiAction(g, seat, rng) {
   if (g.phase === "turn") {
     const est = aiEstTotal(g, seat);
     const cards = occupied(g, seat).length;
-    const threshold = { easy: 4, medium: 6, hard: 7 }[diff] || 6;
+    let threshold = { easy: 4, medium: 6, hard: 7 }[diff] || 6;
+    const pers = (g.personalities || [])[seat];
+    if (pers === "cautious") threshold -= 2;
+    if (pers === "aggressive") threshold += 2;
+    if (pers === "risky") threshold += 3;
     const knownAll = aiUnknownOwn(g, seat).length === 0;
     if (g.caller === null && cards > 0 &&
         ((knownAll && est <= threshold + 2) || est <= threshold - 2 ||
          (cards <= 2 && est <= threshold)))
       return { type: "callCambio" };
     const top = topDiscard(g);
-    if (top !== null && valueOf(top) <= 3) {
+    if (top !== null && valueOf(top, g) <= 3) {
       const worst = aiWorstSlot(g, seat);
-      if (worst.slot !== null && valueOf(top) < worst.value - 0.5)
+      if (worst.slot !== null && valueOf(top, g) < worst.value - 0.5)
         return { type: "takeDiscard" };
     }
     if (!g.deck.length && g.discard.length <= 1 && top !== null)
@@ -838,11 +1019,17 @@ function aiAction(g, seat, rng) {
     return { type: "drawDeck" };
   }
   if (g.phase === "drawn") {
-    const card = g.drawn, val = valueOf(card), power = powerOf(card);
+    const card = g.drawn, val = valueOf(card, g), power = powerOf(card, g);
     const worst = aiWorstSlot(g, seat);
     if (g.drawnFrom === "discard")
       return { type: "swapDrawn", slot: worst.slot };
-    if (val <= 2) return { type: "swapDrawn", slot: worst.slot };
+    if (val <= 2) {
+      // Never replace a known better/equal card (ace, red king) with a 2.
+      if (worst.slot !== null && val < worst.value - 0.5)
+        return { type: "swapDrawn", slot: worst.slot };
+      if (power) return { type: "discardDrawn" };
+      return { type: "discardDrawn" };
+    }
     if (power) {
       const unknownOwn = aiUnknownOwn(g, seat).length;
       const useIt =
@@ -867,7 +1054,7 @@ function aiAction(g, seat, rng) {
       const peekedCard = g.mem[seat].opp[p.targetSeat + ":" + p.targetSlot];
       const worst = aiWorstSlot(g, seat);
       if (peekedCard !== undefined && worst.slot !== null &&
-          valueOf(peekedCard) < worst.value - 0.5)
+          valueOf(peekedCard, g) < worst.value - 0.5)
         return { type: "kingSwap", slot: worst.slot };
       return { type: "kingDecline" };
     }
@@ -893,7 +1080,7 @@ function aiAction(g, seat, rng) {
         if (s === seat) continue;
         for (const sl of occupied(g, s)) {
           const known = g.mem[seat].opp[s + ":" + sl];
-          const v = known !== undefined ? valueOf(known) : UNKNOWN_AVG;
+          const v = known !== undefined ? valueOf(known, g) : UNKNOWN_AVG;
           if (v < bestVal) { bestVal = v; best = { seat: s, slot: sl }; }
         }
       }
@@ -931,7 +1118,7 @@ function aiStickSlot(g, seat, rng) {
   return null;
 }
 function applyAction(g, seat, a, rng) {
-  if (!a) return no("no action");
+  if (!a) return no("That move is not available");
   switch (a.type) {
     case "showPeek": return showInitialPeek(g, seat);
     case "ackPeek": return ackPeek(g, seat);
@@ -949,7 +1136,7 @@ function applyAction(g, seat, a, rng) {
     case "stickCancel": return stickCancel(g, seat);
     case "stickPick": return stickPick(g, seat, a.slot, rng);
     case "nextRound": return nextRound(g, rng);
-    default: return no("unknown action");
+    default: return no("That move is not available");
   }
 }
 if (typeof module !== "undefined" && module.exports) {
@@ -959,7 +1146,7 @@ if (typeof module !== "undefined" && module.exports) {
     skipPower, powerChoose, ackPowerPeek, kingSwap, kingDecline,
     stickClaim, stickCancel, stickPick, stickAllowed, scoreRound, nextRound,
     viewFor, aiAction, aiStickSlot, applyAction, aiEstTotal,
-    slotName, publicEventLabel };
+    slotName, publicEventLabel, DEFAULT_RULES, rulesOf, deckAvailable, memDecay };
 }
 /* ================= ENGINE END ================= */
 
@@ -975,13 +1162,31 @@ const store = {
 };
 const SETTINGS = Object.assign(
   { name: "", muted: false, dark: false, players: 4, difficulty: "medium",
-    matchMode: "match", roomSeats: 4 },
+    matchMode: "match", roomSeats: 4, animSpeed: "normal", haptics: true,
+    avatarColor: 0, cardBack: "violet", turnTimerSec: 60,
+    house: { startCards: 4, matchLimit: 50, cambioPenalty: 5, peekMs: 3000,
+      stickLockMs: 1500, redKingValue: -1,
+      powers: { peekOwn: true, peekOpp: true, blindSwap: true, king: true } } },
   store.get("cambio-settings", {}));
+SETTINGS.house = Object.assign({ startCards: 4, matchLimit: 50,
+  cambioPenalty: 5, peekMs: 3000, stickLockMs: 1500, redKingValue: -1 },
+  SETTINGS.house || {});
+SETTINGS.house.powers = Object.assign(
+  { peekOwn: true, peekOpp: true, blindSwap: true, king: true },
+  SETTINGS.house.powers || {});
+const houseRules = () => Object.assign({}, SETTINGS.house,
+  { turnTimerSec: SETTINGS.turnTimerSec,
+    powers: Object.assign({}, SETTINGS.house.powers) });
+const PERSONALITIES = ["balanced", "cautious", "aggressive", "memory", "risky"];
+const animScale = () => ({ instant: 0.01, fast: 0.55, normal: 1, relaxed: 1.6 })
+  [SETTINGS.animSpeed] || 1;
 const saveSettings = () => store.set("cambio-settings", SETTINGS);
 const ROBOT_NAMES = ["Robo", "Bolt", "Pixel", "Nova", "Echo"];
 const AVATAR_COLORS = ["#5B4CF0", "#E5484D", "#067647", "#B54708", "#175CD3", "#C11574"];
 const PEER_PREFIX = "cambio-card-game-v1-";
-const STICK_LOCK_MS = 1500, ROBOT_DRAW_WAIT_MS = 2200, CLAIM_MS = 5000, PEEK_MS = 2500, INIT_PEEK_MS = 3000;
+const ROBOT_DRAW_WAIT_MS = 2200, CLAIM_MS = 5000, PEEK_MS = 2500;
+const stickLockMs = v => (v && v.rules && v.rules.stickLockMs) || SETTINGS.house.stickLockMs || 1500;
+const initPeekMs = v => (v && v.rules && v.rules.peekMs) || SETTINGS.house.peekMs || 3000;
 const reducedMotion = () => window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -991,9 +1196,25 @@ let S = { mode: "home", timers: [], g: null, seats: [], view: null,
           peekKey: null, peekVisible: false, lastToastSeq: 0, demo: false,
           leaving: false, note: "", animQueue: [], animating: false,
           lastAnimSeq: 0, showHistory: false, initPeekEndsAt: 0,
-          highlightKeys: {}, preRects: null };
+          highlightKeys: {}, preRects: null, connSession: 0, netTimers: [],
+          peekTimers: [], robotPeekTimers: [], robotPeekScheduled: {},
+          stickTimers: [], timers: [], pendingAction: null,
+          lastStickAllowed: false, stickSchedSeq: -1, turnDeadline: 0,
+          turnTimerKey: null, guestMatchId: null, reconnectUntil: 0 };
 function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
 function later(fn, ms) { const t = setTimeout(fn, ms); S.timers.push(t); return t; }
+function clearAllGameTimers() {
+  ["timers", "stickTimers", "peekTimers", "robotPeekTimers", "netTimers"]
+    .forEach(b => { (S[b] || []).forEach(clearTimeout); S[b] = []; });
+  clearTimeout(S.peekTimer); clearTimeout(S.lockTimer); S.lockTimer = null;
+  S.robotPeekScheduled = {}; S.turnTimerKey = null; S.turnDeadline = 0;
+}
+function newConnSession() {
+  S.connSession = (S.connSession || 0) + 1;
+  (S.netTimers || []).forEach(clearTimeout); S.netTimers = [];
+  return S.connSession;
+}
+const sessionAlive = id => id === S.connSession;
 
 /* --- sound (WebAudio, unlocked on first tap; mute persisted) --- */
 let audioCtx = null;
@@ -1019,7 +1240,9 @@ const sndGood = () => { tone(660, 0.12); tone(880, 0.16, 0.09); };
 const sndBad = () => tone(180, 0.25, 0, "sawtooth", 0.05);
 const sndCambio = () => { tone(440, 0.14); tone(440, 0.14, 0.16); tone(660, 0.22, 0.32); };
 const sndWin = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, i * 0.11));
-const haptic = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const sndPower = () => { tone(880, 0.1); tone(1174, 0.14, 0.08); };
+const sndTurn = () => tone(740, 0.08, 0, "triangle", 0.04);
+const haptic = ms => { if (!SETTINGS.haptics) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 /* --- cards --- */
 const SUIT_PATHS = [
@@ -1029,15 +1252,22 @@ const SUIT_PATHS = [
   "M50 8 a17 17 0 1 1-8 32 a19 19 0 1 0 13 27 c-1 10-5 17-11 21 h24 c-6-4-10-11-11-21 a19 19 0 1 0 13-27 a17 17 0 0 1-20-32z", // clubs
 ];
 const suitSvg = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT_PATHS[suitOf(c)]}" fill="currentColor"/></svg>`;
+const BACK_COLORS = { violet: "#5B4CF0", teal: "#0E9384", coral: "#E5484D", navy: "#175CD3" };
 function cardFace(card, cls) {
   if (card === null || card === undefined || card === "down")
-    return `<div class="face back ${cls || ""}"><div class="big">C</div></div>`;
+    return `<div class="face back ${cls || ""}" style="background:${BACK_COLORS[SETTINGS.cardBack] || BACK_COLORS.violet};border-color:${BACK_COLORS[SETTINGS.cardBack] || BACK_COLORS.violet}"><div class="big">C</div></div>`;
   const r = rankLabel(card);
+  const king = r === "K" ? `<span class="kingtag">${isRed(card) ? "RED K" : "BLACK K"}</span>` : "";
   return `<div class="face ${isRed(card) ? "red" : ""} ${cls || ""}">
     <div class="corner tl"><span class="r">${r}</span>${suitSvg(card)}</div>
-    <div class="big">${suitSvg(card)}</div>
+    <div class="big">${suitSvg(card)}</div>${king}
     <div class="corner br"><span class="r">${r}</span>${suitSvg(card)}</div></div>`;
 }
+const powerText = c => ({ peekOwn: "Peek at your own card",
+  peekOpp: "Peek at an opponent's card", blindSwap: "Blind swap",
+  king: "Peek any card; swap only if it's an opponent's" })[powerOf(c)] || "No power";
+const avatarColor = (v, seat) => seat === v.mySeat
+  ? AVATAR_COLORS[SETTINGS.avatarColor % 6] : AVATAR_COLORS[seat % 6];
 const cardName = c => rankLabel(c) + " of " + SUITS[suitOf(c)];
 
 function topbar(mid) {
@@ -1059,48 +1289,127 @@ function toast(msg) {
   toast._t = setTimeout(() => { el.innerHTML = ""; }, 2600);
 }
 function segHtml(name, options, current) {
-  return `<div class="seg" role="group">${options.map(([v, label]) =>
-    `<button data-seg="${name}" data-val="${v}" class="${String(current) === String(v) ? "on" : ""}">${label}</button>`).join("")}</div>`;
+  return `<div class="seg" role="group" aria-label="${name}">${options.map(([v, label]) =>
+    `<button data-seg="${name}" data-val="${v}" aria-pressed="${String(current) === String(v)}" class="${String(current) === String(v) ? "on" : ""}">${label}</button>`).join("")}</div>`;
 }
+function loadStats() {
+  return Object.assign({ games: 0, wins: 0, rounds: 0, scoreSum: 0,
+    sticksGood: 0, sticksBad: 0, cambios: 0, cambiosGood: 0,
+    bestRound: null, streak: 0, bestStreak: 0 },
+    store.get("cambio-stats", {}));
+}
+function saveStats(st) { store.set("cambio-stats", st); }
 function renderHome(msg) {
   S.mode = "home"; S.view = null;
   const saved = store.get("cambio-solo-save", null);
-  const joinCode = new URLSearchParams(location.search).get("room") || "";
+  const joinCode = (new URLSearchParams(location.search).get("room") || "")
+    .toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+  const st = loadStats();
+  const h = SETTINGS.house;
+  const savedInfo = saved && saved.g && !saved.g.matchOver ? `
+  <div class="panel"><h2>Game in progress</h2>
+    <p>Round ${saved.g.round} · ${saved.g.playerCount} players ·
+    ${esc(saved.g.difficulty || "medium")} robots ·
+    saved ${saved.savedAt ? new Date(saved.savedAt).toLocaleString() : "earlier"}.</p>
+    <button class="btn" data-action="resume">Resume solo game</button>
+    <button class="ghostbtn" data-action="discardSave">Discard saved game</button></div>` : "";
   $("#app").innerHTML = topbar("") + `
   <div class="panel hero"><h2>Lowest hand wins.</h2>
     <p>Peek at two cards, swap in lower ones, stick matches, and call
-    <b>Cambio</b> when you think you're lowest. Red kings are −1.</p></div>
-  ${msg ? `<div class="panel"><p class="note">${esc(msg)}</p></div>` : ""}
-  ${saved && saved.g && !saved.g.matchOver ? `
-  <div class="panel"><h2>Game in progress</h2>
-    <p>Round ${saved.g.round} vs ${saved.g.playerCount - 1} robot${saved.g.playerCount > 2 ? "s" : ""}.</p>
-    <button class="btn" data-action="resume">Resume solo game</button>
-    <button class="ghostbtn" data-action="discardSave">Discard saved game</button></div>` : ""}
-  <div class="panel"><h2>Play vs robots</h2>
+    <b>Cambio</b> when you think you're lowest. Red kings are −1.</p>
+    <button class="btn secondary" data-action="tutorial">Interactive tutorial</button></div>
+  ${msg ? `<div class="panel"><p class="note" role="alert">${esc(msg)}</p></div>` : ""}
+  ${joinCode ? `<div class="panel"><h2>You're invited to a room</h2>
+    <div class="roomcode">${esc(joinCode)}</div>
+    <p style="text-align:center">Enter your name below, then join.</p></div>` : ""}
+  ${savedInfo}
+  <div class="panel"><h2>You &amp; match settings</h2>
     <label class="field" for="name">Your name</label>
     <input type="text" id="name" maxlength="16" placeholder="You" value="${esc(SETTINGS.name)}">
-    <label class="field">Players</label>
-    ${segHtml("players", [2,3,4,5,6].map(n => [n, n]), SETTINGS.players)}
+    <label class="field">Avatar colour</label>
+    ${segHtml("avatarColor", AVATAR_COLORS.map((c, i) => [i, `<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${c};vertical-align:-3px"></span>`]), SETTINGS.avatarColor)}
+    <label class="field">Card back</label>
+    ${segHtml("cardBack", [["violet","Violet"],["teal","Teal"],["coral","Coral"],["navy","Navy"]], SETTINGS.cardBack)}
+    <label class="field">Match</label>
+    ${segHtml("matchMode", [["match","First to " + h.matchLimit],["single","One round"]], SETTINGS.matchMode)}
     <label class="field">Robots</label>
     ${segHtml("difficulty", [["easy","Easy"],["medium","Medium"],["hard","Hard"]], SETTINGS.difficulty)}
-    <label class="field">Match</label>
-    ${segHtml("matchMode", [["match","First to 50"],["single","One round"]], SETTINGS.matchMode)}
+    <p>Robot personalities: cautious, aggressive, memory-focused and
+    risk-taking — they only use cards they have legitimately seen.</p></div>
+  <div class="panel"><h2>Play vs robots</h2>
+    <label class="field">Players</label>
+    ${segHtml("players", [2,3,4,5,6].map(n => [n, n]), SETTINGS.players)}
     <button class="btn" data-action="solo">Play vs robots</button>
     <p>Solo works offline after opening once online.</p></div>
   <div class="panel"><h2>Play with friends</h2>
     <label class="field">Room seats (robots fill empty seats)</label>
     ${segHtml("roomSeats", [2,3,4,5,6].map(n => [n, n]), SETTINGS.roomSeats)}
+    <label class="field">Turn timer (multiplayer)</label>
+    ${segHtml("turnTimerSec", [[0,"Unlimited"],[30,"30s"],[60,"60s"],[90,"90s"]], SETTINGS.turnTimerSec)}
     <button class="btn" data-action="host">Create room</button>
     <label class="field" for="joincode">Join with a code</label>
     <input type="text" id="joincode" maxlength="5" placeholder="ABCDE"
-      autocapitalize="characters" autocomplete="off" value="${esc(joinCode.toUpperCase())}">
+      autocapitalize="characters" autocomplete="off" value="${esc(joinCode)}"
+      aria-describedby="codeerr">
+    <p class="note" id="codeerr" role="alert" hidden></p>
     <button class="btn secondary" data-action="join">Join room</button>
     <button class="ghostbtn" data-action="diagnostics">Run connection diagnostics</button>
     <div id="diag" class="diag" hidden></div></div>
+  <div class="panel"><h2>House rules</h2>
+    <p>Defaults are the standard game. Guests see these before starting.</p>
+    <label class="field">Starting cards</label>
+    ${segHtml("house:startCards", [3,4,5].map(n => [n, n]), h.startCards)}
+    <label class="field">Match score limit</label>
+    ${segHtml("house:matchLimit", [30,50,75,100].map(n => [n, n]), h.matchLimit)}
+    <label class="field">Cambio penalty</label>
+    ${segHtml("house:cambioPenalty", [0,5,10].map(n => [n, "+" + n]), h.cambioPenalty)}
+    <label class="field">Initial peek</label>
+    ${segHtml("house:peekMs", [[2000,"2s"],[3000,"3s"],[5000,"5s"]], h.peekMs)}
+    <label class="field">Stick draw-lock</label>
+    ${segHtml("house:stickLockMs", [[1000,"1s"],[1500,"1.5s"],[2500,"2.5s"]], h.stickLockMs)}
+    <label class="field">Red king value</label>
+    ${segHtml("house:redKingValue", [[-2,"−2"],[-1,"−1"],[0,"0"]], h.redKingValue)}
+    <label class="field">Powers</label>
+    ${segHtml("power:peekOwn", [[1,"7/8 on"],[0,"7/8 off"]], h.powers.peekOwn ? 1 : 0)}
+    ${segHtml("power:peekOpp", [[1,"9/10 on"],[0,"9/10 off"]], h.powers.peekOpp ? 1 : 0)}
+    ${segHtml("power:blindSwap", [[1,"J/Q on"],[0,"J/Q off"]], h.powers.blindSwap ? 1 : 0)}
+    ${segHtml("power:king", [[1,"K on"],[0,"K off"]], h.powers.king ? 1 : 0)}
+  </div>
+  <div class="panel"><h2>Your stats</h2>
+    <div class="statgrid">
+      <div class="statbox"><b>${st.games}</b><span>matches</span></div>
+      <div class="statbox"><b>${st.wins}</b><span>wins</span></div>
+      <div class="statbox"><b>${st.rounds ? (st.scoreSum / st.rounds).toFixed(1) : "—"}</b><span>avg round</span></div>
+      <div class="statbox"><b>${st.sticksGood}/${st.sticksGood + st.sticksBad}</b><span>sticks</span></div>
+      <div class="statbox"><b>${st.cambiosGood}/${st.cambios}</b><span>Cambio calls</span></div>
+      <div class="statbox"><b>${st.bestRound === null ? "—" : st.bestRound}</b><span>best round</span></div>
+      <div class="statbox"><b>${st.streak}</b><span>win streak</span></div>
+      <div class="statbox"><b>${st.bestStreak}</b><span>best streak</span></div>
+      <div class="statbox"><b>${st.rounds}</b><span>rounds</span></div>
+    </div><p>Stored only on this device.</p></div>
   <div class="panel"><h2>Settings</h2>
     <label class="field">Theme</label>
     ${segHtml("dark", [["0","Light"],["1","Dark"]], SETTINGS.dark ? "1" : "0")}
-    <button class="ghostbtn" data-action="help">How to play</button></div>`;
+    <label class="field">Animation speed</label>
+    ${segHtml("animSpeed", [["instant","Instant"],["fast","Fast"],["normal","Normal"],["relaxed","Relaxed"]], SETTINGS.animSpeed)}
+    <label class="field">Sound</label>
+    ${segHtml("muted", [[0,"On"],[1,"Off"]], SETTINGS.muted ? 1 : 0)}
+    <label class="field">Vibration</label>
+    ${segHtml("haptics", [[1,"On"],[0,"Off"]], SETTINGS.haptics ? 1 : 0)}
+    <button class="ghostbtn" data-action="help">How to play</button>
+    <button class="ghostbtn" data-action="quickRef">Card powers quick reference</button></div>`;
+}
+function rulesSummary(rules, mode) {
+  const r = rules || houseRules();
+  const powers = [["peekOwn","7/8 peek own"],["peekOpp","9/10 peek opponent"],
+    ["blindSwap","J/Q blind swap"],["king","K peek/swap"]]
+    .filter(([k]) => !r.powers || r.powers[k] !== false).map(([, l]) => l);
+  return `${r.startCards} starting cards · ${mode === "single" ? "one round" :
+    "match to " + r.matchLimit} · Cambio penalty +${r.cambioPenalty} ·
+    peek ${r.peekMs / 1000}s · stick lock ${r.stickLockMs / 1000}s ·
+    red K = ${r.redKingValue} · turn timer ${
+      r.turnTimerSec ? r.turnTimerSec + "s" : "unlimited"} ·
+    powers: ${powers.length ? powers.join(", ") : "none"}`;
 }
 function renderConnecting(title, sub) {
   $("#app").innerHTML = topbar("") + `<div class="panel">
@@ -1114,19 +1423,85 @@ function renderLobby() {
   <div class="panel"><h2>${isHost ? "Your room" : "Waiting for host"}</h2>
     <div class="roomcode">${esc(S.code)}</div>
     <p style="text-align:center">Friends join with this code or the link.</p>
-    <button class="btn secondary" data-action="copyLink" data-link="${esc(link)}">Copy invite link</button>
+    <div class="btnrow">
+      <button class="btn secondary" data-action="copyLink" data-link="${esc(link)}">Copy link</button>
+      <button class="btn secondary" data-action="shareLink" data-link="${esc(link)}">Share</button>
+    </div>
     <ul class="seatlist">${S.seats.map((p, i) => `<li>
       <span class="avatar" style="background:${AVATAR_COLORS[i % 6]}">${esc(p.name[0] || "?")}</span>
-      ${esc(p.name)}<span class="tag">${i === 0 ? "host" : "joined"}</span></li>`).join("")}
+      ${esc(p.name)}
+      <span class="seatstate ${p.state || (p.isAI ? "robot" : "connected")}" title="${esc(p.state || "")}"></span>
+      <span class="tag">${i === 0 ? "host" : p.isAI ? "robot" : (p.state || "joined")}</span>
+      ${isHost && i > 0 ? `<button class="ghostbtn" style="width:auto;margin:0" data-action="removeSeat" data-seat="${i}">Remove</button>` : ""}
+      </li>`).join("")}
     </ul>
-    ${isHost ? `<p>${SETTINGS.roomSeats} seats — robots fill the rest.
-      ${SETTINGS.matchMode === "match" ? "Match to 50." : "One round."}</p>
+    <p><b>Rules:</b> ${esc(rulesSummary(
+      (S.mode === "guest" && S.lobbyMeta) ? S.lobbyMeta.rules : houseRules(),
+      (S.mode === "guest" && S.lobbyMeta) ? S.lobbyMeta.mode : SETTINGS.matchMode))}${
+      (S.mode === "guest" && S.lobbyMeta)
+        ? " · turn timer " + (S.lobbyMeta.turnTimerSec ? S.lobbyMeta.turnTimerSec + "s" : "unlimited") : ""}</p>
+    ${isHost ? `<p>${SETTINGS.roomSeats} seats — robots fill the rest.</p>
       <button class="btn" data-action="startRoom">Start game</button>`
     : `<p>The host starts when everyone's in. Robots fill empty seats.</p>`}
   </div>`;
 }
+function openModal(html) {
+  S.lastFocus = document.activeElement;
+  $("#modal").innerHTML = `<div class="modal" data-action="closeModal">
+    <div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  const first = $("#modal button, #modal input");
+  if (first) first.focus();
+}
+function confirmDialog(title, body, confirmLabel, action) {
+  openModal(`<h2>${esc(title)}</h2><p>${body}</p>
+    <button class="btn danger" data-action="${action}">${esc(confirmLabel)}</button>
+    <button class="btn secondary" data-action="closeModal">Cancel</button>`);
+}
+function showQuickRef() {
+  openModal(`<h2>Card powers</h2>
+    <p>Powers trigger only when you <b>discard a card you drew from the deck</b>.
+    Taking the discard never triggers a power.</p>
+    <ul>
+      <li><b>7 / 8</b> — peek at one of your cards</li>
+      <li><b>9 / 10</b> — peek at an opponent's card</li>
+      <li><b>J / Q</b> — blind-swap one of yours with an opponent's</li>
+      <li><b>Black K</b> — peek at any card. Peeking at <b>your own</b> card
+      ends the power; peeking at an <b>opponent's</b> card lets you optionally
+      swap it with one of yours.</li>
+      <li><b>Red K</b> — ${SETTINGS.house.redKingValue} points, no power</li>
+    </ul>
+    <p><b>Values:</b> A=1, 2–10 face, J=11, Q=12, black K=13.</p>
+    <button class="btn" data-action="closeModal">Done</button>`);
+}
+const TUTORIAL = [
+  ["Peek", "You get 4 face-down cards. Tap Show my cards to look at your bottom two for a few seconds, then remember them. Lowest total wins."],
+  ["Draw or take", "On your turn draw from the deck, or take the face-up discard. A taken discard must be swapped into your grid."],
+  ["Swap", "Tap one of your slots to swap the drawn card in. The old card goes face-up to the discard — everyone sees it."],
+  ["Powers", "Discard a deck-drawn 7/8 to peek at your card, 9/10 to peek at an opponent's, J/Q to blind-swap, black K to peek any card (swap only if it's an opponent's)."],
+  ["Stick", "When the top discard changes, tap Stick and play a matching-rank card from your grid — even out of turn. Wrong card = revealed + penalty card."],
+  ["Call Cambio", "At the start of your turn, call Cambio instead of drawing. Everyone else gets one last turn. If you aren't strictly lowest, +5."],
+  ["Track everything", "Animations and History show who looked at, swapped, and stuck which positions. That tracking is the memory game."],
+];
+function showTutorial(step) {
+  step = Math.max(0, Math.min(TUTORIAL.length - 1, step || 0));
+  S.tutorialStep = step;
+  const [title, body] = TUTORIAL[step];
+  openModal(`<h2>Tutorial ${step + 1}/${TUTORIAL.length}: ${esc(title)}</h2>
+    <div class="tutstep"><p>${esc(body)}</p>
+    ${step === 0 ? `<div class="mygrid" style="margin:12px auto">${[0,1,2,3].map(i =>
+      `<div class="slot">${cardFace(i >= 2 ? (i === 2 ? 14 : 25) : "down")}</div>`).join("")}</div>` : ""}
+    ${step === 4 ? `<p style="text-align:center;font-size:20px"><b>Discard: 9</b> — stick your 9 to get rid of it.</p>` : ""}
+    </div>
+    <div class="btnrow">
+      ${step > 0 ? `<button class="btn secondary" data-action="tutorialPrev">Back</button>` : ""}
+      ${step < TUTORIAL.length - 1
+        ? `<button class="btn" data-action="tutorialNext">Next</button>`
+        : `<button class="btn" data-action="tutorialDone">Play vs robots</button>`}
+    </div>
+    <button class="ghostbtn" data-action="closeModal">Close tutorial</button>`);
+}
 function showHelp() {
-  $("#modal").innerHTML = `<div class="modal" data-action="closeModal"><div class="sheet">
+  openModal(`
     <h2>How to play Cambio</h2>
     <p>Everyone gets <b>4 cards face down</b> in a 2×2 grid. When you're
     ready, tap <b>Show my cards</b> to peek at your <b>bottom two</b> for
@@ -1142,7 +1517,7 @@ function showHelp() {
       <li><b>7 / 8</b> — peek at one of your cards</li>
       <li><b>9 / 10</b> — peek at an opponent's card</li>
       <li><b>J / Q</b> — blind-swap one of yours with an opponent's</li>
-      <li><b>Black K</b> — peek at any card, then optionally swap it with yours</li>
+      <li><b>Black K</b> — peek at any card. Your own card: power ends. Opponent's card: you may swap it with yours.</li>
     </ul>
     <p><b>Sticking:</b> anytime the top discard changes, anyone can tap
     <b>Stick</b> and play a matching-rank card from their grid to get rid of
@@ -1155,10 +1530,12 @@ function showHelp() {
     against you — you take <b>+5</b>.</p>
     <p><b>Match:</b> scores add up across rounds; when someone reaches
     <b>50</b>, the lowest total wins. Or play a single round.</p>
-    <button class="btn" data-action="closeModal">Got it</button>
-  </div></div>`;
+    <button class="btn" data-action="closeModal">Got it</button>`);
 }
-function closeModal() { $("#modal").innerHTML = ""; }
+function closeModal() {
+  $("#modal").innerHTML = "";
+  if (S.lastFocus && S.lastFocus.isConnected) S.lastFocus.focus();
+}
 
 /* --- game rendering (from a redacted view; same for solo/host/guest) --- */
 function peekCardFor(v, seat, slot) {
@@ -1168,7 +1545,7 @@ function peekCardFor(v, seat, slot) {
 }
 function slotHtml(v, seat, slot, opts) {
   opts = opts || {};
-  const occ = v.grids[seat][slot] !== null;
+  const occ = v.grids[seat][slot] !== null && v.grids[seat][slot] !== undefined;
   const reveal = v.revealGrids ? v.revealGrids[seat][slot] : null;
   const peek = peekCardFor(v, seat, slot);
   const shown = reveal !== null && reveal !== undefined ? reveal : peek;
@@ -1206,10 +1583,16 @@ function slotHtml(v, seat, slot, opts) {
   </button>`;
 }
 function gridHtml(v, seat, cls, pickableFn) {
-  const n = v.grids[seat].length;
-  return `<div class="${cls} ${n > 4 ? "wide" : ""}">${v.grids[seat].map((_, sl) =>
-    slotHtml(v, seat, sl, { cls: cls === "grid" ? "mini" : "",
-      pickable: pickableFn ? pickableFn(seat, sl) : false })).join("")}</div>`;
+  // Original 2x2 NEVER moves; penalty/extra cards live in an extension row.
+  const main = [0, 1, 2, 3].map(sl => slotHtml(v, seat, sl,
+    { cls: cls === "grid" ? "mini" : "",
+      pickable: pickableFn ? pickableFn(seat, sl) : false })).join("");
+  const ext = v.grids[seat].map((_, sl) => sl).filter(sl => sl >= 4);
+  const extHtml = ext.length ? `<div class="extrow">
+    <span class="extlabel">Penalty / extra</span>${ext.map(sl =>
+      slotHtml(v, seat, sl, { cls: cls === "grid" ? "mini" : "",
+        pickable: pickableFn ? pickableFn(seat, sl) : false })).join("")}</div>` : "";
+  return `<div><div class="${cls}">${main}</div>${extHtml}</div>`;
 }
 function promptFor(v) {
   const me = v.mySeat, myTurn = v.turn === me;
@@ -1224,8 +1607,12 @@ function promptFor(v) {
     return ["Waiting for everyone to peek",
       waiting.length ? "Still to peek: " + waiting.join(", ") : ""];
   }
-  if (v.phase === "matchEnd") return [v.winners.includes(me) ? "You win the match" :
-    v.names[v.winners[0]] + " wins the match", ""];
+  if (v.phase === "matchEnd") {
+    if (v.winners.length > 1) return ["Shared victory — " +
+      v.winners.map(s => s === me ? "You" : v.names[s]).join(" & ") + " tie", ""];
+    return [v.winners.includes(me) ? "You win the match" :
+      v.names[v.winners[0]] + " wins the match", ""];
+  }
   if (v.phase === "roundEnd") return ["Round over", ""];
   if (v.stickClaim) return [v.stickClaim.seat === me
     ? "Tap your matching card" : v.names[v.stickClaim.seat] + " is sticking…",
@@ -1281,27 +1668,41 @@ function pickableFor(v) {
   return () => false;
 }
 function renderGame(v) {
+  const active = document.activeElement;
+  const focusKey = active && active.dataset
+    ? (active.dataset.action || (active.dataset.slotSeat !== undefined
+        ? "slot:" + active.dataset.slotSeat + ":" + active.dataset.slot : null))
+    : null;
   S.view = v;
   const me = v.mySeat, myTurn = v.turn === me;
   const [prompt, sub] = promptFor(v);
   const pickable = pickableFor(v);
-  const lockLeft = Math.max(0, S.discardChangedAt + STICK_LOCK_MS - Date.now());
+  const lockLeft = Math.max(0, S.discardChangedAt + stickLockMs(currentView()) - Date.now());
   const canDraw = myTurn && v.phase === "turn" && !v.stickClaim && lockLeft <= 0;
   const opps = v.names.map((_, s) => s).filter(s => s !== me);
-  const mid = (v.mode === "match" ? "Round " + v.round + " · to 50" : "One round") +
+  const mid = (v.mode === "match" ? "Round " + v.round + " · to " +
+      ((v.rules && v.rules.matchLimit) || 50) : "One round") +
     (S.mode !== "solo" && S.code ? " · Room " + S.code : "");
-  let html = topbar(mid);
-  html += `<div class="prompt">${esc(prompt)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</div>`;
+  let html = topbar(mid) + `<div class="board">`;
+  html += `<div class="prompt ${myTurn && v.phase !== "peek" ? "turnmine" : ""}">${esc(prompt)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</div>`;
+  const live = $("#live");
+  if (live && S.lastPrompt !== prompt) { S.lastPrompt = prompt; live.textContent = prompt; }
   html += `<div class="opps n${opps.length}">` + opps.map(s => `
     <div class="opp ${v.turn === s && v.phase !== "roundEnd" && v.phase !== "matchEnd" && v.phase !== "peek" ? "turn" : ""}
       ${v.caller === s ? "caller" : ""}
       ${v.phase === "peek" && v.peekShown[s] && !v.peekAcked[s] ? "peeking" : ""}">
       ${v.caller === s ? `<span class="callerbadge">CAMBIO</span>` : ""}
+      ${v.turn === s && ["turn","drawn","power"].includes(v.phase) ? `<span class="turnbadge">TURN</span>` : ""}
       ${v.caller !== null && v.turn === s && ["turn","drawn","power"].includes(v.phase)
         ? `<span class="finalbadge">LAST TURN</span>` : ""}
-      <div class="opphead"><span class="avatar" style="background:${AVATAR_COLORS[s % 6]}">${esc(v.names[s][0] || "?")}</span>
-      <span class="oppname">${esc(v.names[s])}</span>
-      <span class="oppscore">${v.totals[s]}</span></div>
+      <div class="opphead"><span class="avatar" style="background:${avatarColor(v, s)}">${esc(v.names[s][0] || "?")}</span>
+      <span class="oppname">${esc(v.names[s])}
+        ${v.isAI[s] && v.personalities ? `<span class="persontag">${esc(v.personalities[s] || "")}</span>` : ""}</span>
+      <span class="seatstate ${(v.seatStates || [])[s] || (v.isAI[s] ? "robot" : "connected")}" title="${esc((v.seatStates || [])[s] || "")}"></span>
+      <span class="oppscore">${v.totals[s]}</span>
+      ${S.mode === "host" && (v.seatStates || [])[s] === "reconnecting"
+        ? `<button class="ghostbtn" style="width:auto;margin:0;padding:2px" data-action="kickSeat" data-seat="${s}">Robot</button>` : ""}
+      </div>
       ${gridHtml(v, s, "grid", pickable)}
     </div>`).join("") + `</div>`;
   // center piles + actions
@@ -1316,10 +1717,12 @@ function renderGame(v) {
   }
   html += `<div class="center"><div class="piles">
     <div class="pilewrap">
-      <button class="pile ${canDraw ? "pickable" : ""}" data-action="drawDeck"
-        ${canDraw ? "" : "disabled"} aria-label="Draw from deck">
-        ${cardFace("down", "back")}</button>
-      <div class="pilelabel">Deck · ${v.deckCount}</div></div>
+      <button class="pile ${canDraw && v.deckAvailable !== false ? "pickable" : ""}" data-action="drawDeck"
+        ${canDraw && v.deckAvailable !== false ? "" : "disabled"}
+        aria-label="${v.deckAvailable === false ? "Deck empty, take the discard" : "Draw from deck"}">
+        ${v.deckCount || v.deckAvailable ? cardFace("down", "back") : cardFace(null)}</button>
+      <div class="pilelabel">${v.deckAvailable === false ? "Deck empty — take discard"
+        : v.deckCount === 0 ? "Deck · reshuffles discard" : "Deck · " + v.deckCount}</div></div>
     <div class="pilewrap">
       <button class="pile ${canDraw && v.discardTop !== null ? "pickable" : ""}"
         data-action="takeDiscard" ${canDraw && v.discardTop !== null ? "" : "disabled"}
@@ -1337,19 +1740,20 @@ function renderGame(v) {
         Show my cards</button></div>`;
     } else if (S.peekVisible) {
       const left = Math.max(0, S.initPeekEndsAt - Date.now());
-      html += `<div class="peekbar"><div style="width:${Math.min(100, left / INIT_PEEK_MS * 100)}%"></div></div>
+      html += `<div class="peekbar"><div style="width:${Math.min(100, left / initPeekMs(v) * 100)}%"></div></div>
         <div class="actions"><button class="btn" disabled>Memorize…</button></div>`;
     } else {
       html += `<div class="actions"><button class="btn" data-action="ackPeek">Ready</button></div>`;
     }
   } else if (v.phase === "drawn" && myTurn) {
     html += `<div class="drawnrow"><div class="drawncard">${cardFace(v.myDrawn, drawnPop)}</div>
-      <div class="drawntext">${v.drawnFrom === "discard"
+      <div class="drawntext"><span class="drawninfo">${rankLabel(v.myDrawn)} — ${
+        valueOf(v.myDrawn, { rules: v.rules })} point${Math.abs(valueOf(v.myDrawn, { rules: v.rules })) === 1 ? "" : "s"} — ${powerText(v.myDrawn)}</span>
+        ${v.drawnFrom === "discard"
         ? "Tap one of your cards to swap it out."
-        : "Tap one of your cards to swap, or discard this card" +
-          (powerOf(v.myDrawn) ? " to use its power." : ".")}</div></div>
+        : "Tap one of your cards to swap, or discard it."}</div></div>
       ${v.drawnFrom === "deck" ? `<div class="actions">
-        <button class="btn secondary" data-action="discardDrawn">Discard ${rankLabel(v.myDrawn)}${
+        <button class="btn secondary" data-action="discardDrawn" ${v.stickClaim ? "disabled" : ""}>Discard ${rankLabel(v.myDrawn)}${
           powerOf(v.myDrawn) ? " · use power" : ""}</button></div>` : ""}`;
   } else if (v.phase === "power" && myTurn) {
     html += `<div class="actions">
@@ -1366,32 +1770,67 @@ function renderGame(v) {
     </div>`;
   }
   if (v.stickAllowed && !v.stickClaim && v.phase !== "peek") {
-    html += `<div class="actions"><button class="btn stickbtn" data-action="stickClaim">
+    const lockTotal = stickLockMs(v);
+    const lockPct = lockLeft > 0 ? Math.max(0, Math.min(100, lockLeft / lockTotal * 100)) : 0;
+    html += `<div class="stickwrap"><div class="stickbar ${lockLeft > 0 ? "lock" : ""}">
+      <div style="width:${lockLeft > 0 ? lockPct : 100}%"></div></div>
+      <div class="sticklabel">${lockLeft > 0
+        ? "Draw locked " + (lockLeft / 1000).toFixed(1) + "s — sticking is open"
+        : "Sticking open until the discard changes"}</div></div>
+      <div class="actions"><button class="btn stickbtn" data-action="stickClaim">
       Stick a ${rankLabel(v.discardTop)}</button></div>`;
+  }
+  if (v.turnEndsInMs > 0 && v.turnActor !== undefined) {
+    html += `<div class="sticklabel" role="timer">${esc(v.names[v.turnActor])}:
+      ${Math.ceil(v.turnEndsInMs / 1000)}s left this turn</div>`;
   }
   const hist = (v.history || []).filter(e => e.label);
   if (hist.length) {
     const latest = hist[hist.length - 1];
     html += `<div class="lastaction"><span class="txt">${esc(labelFor(v, latest))}</span>
-      <button data-action="history" aria-expanded="${S.showHistory}">${
-        S.showHistory ? "Hide" : "History"}</button></div>`;
-    if (S.showHistory) {
-      html += `<ul class="history">${hist.slice(-8).reverse().map((e, i) =>
-        `<li class="${i === 0 ? "latest" : ""}">${esc(labelFor(v, e))}</li>`).join("")}</ul>`;
-    }
+      <button data-action="history" aria-expanded="${S.showHistory}">History</button></div>`;
   }
-  html += `</div>`;
+  html += `</div>`; // center
+  // Desktop sidebar / mobile drawer history (never expands the board)
+  let histHtml = "";
+  if (hist.length) {
+    let lastRound = null;
+    const items = hist.slice().reverse().map((e, i) => {
+      const sep = e.round !== lastRound && lastRound !== null
+        ? `<li class="roundsep">Round ${e.round}</li>` : "";
+      lastRound = e.round;
+      const color = e.seat !== undefined ? avatarColor(v, e.seat) : "var(--secondary)";
+      return sep + `<li class="${i === 0 ? "latest" : ""}">
+        <span class="dot" style="background:${color}"></span>
+        <span>${esc(labelFor(v, e))}</span></li>`;
+    }).join("");
+    histHtml = `<div class="sidepanel panel" style="margin:0">
+      <h2>History</h2><ul class="history">${items}</ul></div>`;
+  }
   // my grid
   html += `<div class="mine ${myTurn && v.phase !== "roundEnd" && v.phase !== "matchEnd" && v.phase !== "peek" ? "turn" : ""}
       ${v.caller === me ? "caller" : ""}
       ${v.phase === "peek" && v.peekShown[me] && !v.peekAcked[me] ? "peeking" : ""}">
-    <div class="minehead"><span class="avatar" style="background:${AVATAR_COLORS[me % 6]}">${esc(v.names[me][0] || "?")}</span>
+    <div class="minehead"><span class="avatar" style="background:${avatarColor(v, me)}">${esc(v.names[me][0] || "?")}</span>
     <span class="minename">${esc(v.names[me])}${v.caller === me ? " · called Cambio" : ""}</span>
     <span class="oppscore">${v.totals[me]}</span></div>
     ${gridHtml(v, me, "mygrid", pickable)}
   </div>`;
+  html += histHtml;
+  html += `</div>`; // board
   if (v.phase === "roundEnd" || v.phase === "matchEnd") html += scoresHtml(v);
+  if (S.showHistory && hist.length) {
+    html += `<div class="historydrawer" role="dialog" aria-label="Action history">
+      <h2>History <button class="ghostbtn" style="width:auto;float:right;margin:0"
+        data-action="history">Close</button></h2>${histHtml.replace(/<div class="sidepanel panel"[^>]*><h2>History<\/h2>/, "").replace(/<\/div>$/, "")}</div>`;
+  }
   $("#app").innerHTML = html;
+  if (focusKey) {
+    const el = focusKey.startsWith("slot:")
+      ? document.querySelector(`[data-slot-seat="${focusKey.split(":")[1]}"][data-slot="${focusKey.split(":")[2]}"]`)
+      : document.querySelector(`[data-action="${focusKey}"]`);
+    if (el && !el.disabled && document.activeElement !== el) el.focus({ preventScroll: true });
+  }
   if (S.scrollToMine) {
     S.scrollToMine = false;
     const mine = document.querySelector(".mine");
@@ -1416,29 +1855,52 @@ function updateCountdownBar(selector, endsAt, totalMs) {
 }
 function scoresHtml(v) {
   const me = v.mySeat;
+  const matchEnd = v.phase === "matchEnd";
   const rows = v.names.map((name, s) => ({ name, s })).sort((a, b) =>
-    v.roundScores[a.s] - v.roundScores[b.s]);
+    matchEnd ? v.totals[a.s] - v.totals[b.s]
+             : v.roundScores[a.s] - v.roundScores[b.s]);
+  const winners = matchEnd ? v.winners : (v.roundWinners || []);
+  const title = matchEnd
+    ? (winners.length > 1
+        ? "Shared victory: " + winners.map(s => s === me ? "You" : esc(v.names[s])).join(" & ")
+        : winners.includes(me) ? "You win the match" : esc(v.names[winners[0]]) + " wins the match")
+    : winners.length > 1
+      ? "Round " + v.round + " — tie: " + winners.map(s => s === me ? "You" : esc(v.names[s])).join(" & ")
+      : "Round " + v.round + " scores";
+  const limit = (v.rules && v.rules.matchLimit) || 50;
   let html = `<div class="panel" style="margin-top:12px">
-    <h2>${v.phase === "matchEnd"
-      ? (v.winners.includes(me) ? "You win the match" : esc(v.names[v.winners[0]]) + " wins the match")
-      : "Round " + v.round + " scores"}</h2>
+    <h2>${title}</h2>
     <p>${v.emptySeat !== null && v.emptySeat !== undefined
-      ? esc(v.names[v.emptySeat]) + " emptied their grid."
+      ? esc(v.names[v.emptySeat]) + " emptied their grid and scores 0."
       : v.caller !== null
         ? esc(v.names[v.caller]) + " called Cambio" +
-          (v.penalty ? ` and takes <b>+${v.penalty}</b> — not strictly lowest.` : " and was lowest.")
+          (v.penalty ? ` and takes <b>+${v.penalty}</b> — not strictly lowest (ties count against the caller).`
+                     : " and was strictly lowest — no penalty.")
         : ""}</p>
+    ${S.hideRevealSeq ? "" : `<div class="revealSeq">${rows.map(({ name, s }) => `
+      <div class="revealRow ${winners.includes(s) ? "win" : ""}">
+        <span class="avatar" style="background:${avatarColor(v, s)}">${esc(name[0] || "?")}</span>
+        <b>${esc(name)}${s === me ? " (you)" : ""}</b>
+        <span class="revealCards">${(v.revealGrids[s] || []).map(c =>
+          c === null ? `<span class="rc"><span class="face" style="display:block"></span></span>`
+                     : `<span class="rc">${cardFace(c)}</span>`).join("")}</span>
+        <span>hand ${v.rawTotals[s]}${s === v.caller && v.penalty ? ` + ${v.penalty} penalty` : ""}
+          = <b>${v.roundScores[s]}</b> · total <b>${v.totals[s]}</b>/${limit}</span>
+        ${winners.includes(s) ? `<span class="tag">${matchEnd ? "winner" : "round winner"}</span>` : ""}
+      </div>`).join("")}</div>
+    <button class="ghostbtn" data-action="skipReveal">Skip results detail</button>`}
     <table class="scores"><tr><th>Player</th><th>Hand</th><th>Round</th><th>Total</th></tr>
-    ${rows.map(({ name, s }) => `<tr class="${v.winners && v.winners.includes(s) ? "win" : ""}">
+    ${rows.map(({ name, s }) => `<tr class="${winners.includes(s) ? "win" : ""}">
       <td>${esc(name)}${s === me ? " (you)" : ""}</td>
       <td>${v.rawTotals[s]}${s === v.caller && v.penalty ? ` <span class="pen">+${v.penalty}</span>` : ""}</td>
       <td>${v.roundScores[s] > 0 ? "+" : ""}${v.roundScores[s]}</td>
       <td>${v.totals[s]}</td></tr>`).join("")}
-    </table>`;
+    </table>
+    <p>Match progress: first to ${limit} ends it; lowest total wins.</p>`;
   if (S.mode === "guest") {
-    html += `<p>Waiting for the host to ${v.phase === "matchEnd" ? "start a new match" : "deal the next round"}…</p>`;
-  } else if (v.phase === "matchEnd") {
-    html += `<button class="btn" data-action="newMatch">Play again</button>
+    html += `<p>Waiting for the host to ${matchEnd ? "start a rematch" : "deal the next round"}…</p>`;
+  } else if (matchEnd) {
+    html += `<button class="btn" data-action="newMatch">Rematch</button>
              <button class="btn secondary" data-action="leave">Home</button>`;
   } else {
     html += `<button class="btn" data-action="nextRound">Deal round ${v.round + 1}</button>`;
@@ -1505,6 +1967,7 @@ function rectFor(key, pre) {
   return now[key] || (pre && pre[key]) || null;
 }
 function flyCard(from, to, card, dur, delay) {
+  dur = Math.max(30, dur * animScale()); delay = (delay || 0) * animScale();
   return new Promise(resolve => {
     if (!from || !to || reducedMotion()) {
       setTimeout(resolve, reducedMotion() ? 60 : dur);
@@ -1534,6 +1997,7 @@ function flyCard(from, to, card, dur, delay) {
   });
 }
 function highlightSlots(keys, kind, ms) {
+  ms = Math.max(120, ms * animScale());
   keys.forEach(k => { S.highlightKeys[k] = kind; });
   keys.forEach(k => {
     const [seat, slot] = k.split(":");
@@ -1556,7 +2020,7 @@ function showBanner(text, sub, ms) {
   return new Promise(resolve => setTimeout(() => { el.remove(); resolve(); },
     reducedMotion() ? 800 : ms));
 }
-const waitMs = ms => new Promise(r => setTimeout(r, reducedMotion() ? Math.min(ms, 400) : ms));
+const waitMs = ms => new Promise(r => setTimeout(r, reducedMotion() ? Math.min(ms, 400) : ms * animScale()));
 async function playEvent(e, v, pre) {
   const slotR = (seat, slot) => rectFor("slot:" + seat + ":" + slot, pre);
   const seatR = seat => rectFor("seat:" + seat, pre);
@@ -1643,7 +2107,12 @@ async function processAnimQueue() {
   if (S.pendingAction) {
     const pending = S.pendingAction;
     S.pendingAction = null;
-    applyMyAction(pending);
+    const now = actionContext();
+    const stale = !now || !pending.ctx ||
+      now.matchId !== pending.ctx.matchId || now.round !== pending.ctx.round ||
+      now.turn !== pending.ctx.turn;
+    if (stale) toast("That move expired — the game moved on");
+    else applyMyAction(pending.action);
   }
 }
 function resetAnimState(lastSeq) {
@@ -1672,55 +2141,92 @@ function managePeek(v) {
     S.peekVisible = true;
     S.initPeekFlipped = key;
     S.scrollToMine = true;
-    S.initPeekEndsAt = Date.now() + INIT_PEEK_MS;
-    clearTimeout(S.peekTimer);
+    S.initPeekEndsAt = Date.now() + initPeekMs(v);
+    clearBucket("peekTimers"); clearTimeout(S.peekTimer);
+    const peekToken = (v.matchId || "") + ":" + v.round + ":" + key;
     // Countdown updates ONLY the bar width. Re-rendering the whole game
     // every tick rebuilt the card DOM and restarted the flip animation,
     // making the revealed bottom two blink for the entire hold.
     const tick = () => {
       if (!S.peekVisible) return;
-      updateCountdownBar(".peekbar > div", S.initPeekEndsAt, INIT_PEEK_MS);
-      if (Date.now() < S.initPeekEndsAt) S.peekTimer = setTimeout(tick, 120);
+      updateCountdownBar(".peekbar > div", S.initPeekEndsAt, initPeekMs(v));
+      if (Date.now() < S.initPeekEndsAt && S.peekToken === peekToken)
+        S.peekTimer = laterB(tick, 120, "peekTimers");
     };
-    S.peekTimer = setTimeout(tick, 120);
-    setTimeout(() => {
-      clearTimeout(S.peekTimer);
+    S.peekToken = peekToken;
+    S.peekTimer = laterB(tick, 120, "peekTimers");
+    laterB(() => {
+      if (S.peekToken !== peekToken) return; // stale peek from old game
+      clearBucket("peekTimers");
       S.peekVisible = false;
       const cur = currentView();
-      if (cur) renderGame(cur);
-    }, INIT_PEEK_MS);
+      if (cur && cur.matchId === v.matchId && cur.round === v.round) renderGame(cur);
+    }, initPeekMs(v), "peekTimers");
     return;
   }
   const key = "power-" + (v.lastEvent ? v.lastEvent.seq : 0);
   if (S.peekKey === key) return;
   S.peekKey = key; S.peekVisible = true;
-  clearTimeout(S.peekTimer);
-  S.peekTimer = setTimeout(() => {
+  clearBucket("peekTimers"); clearTimeout(S.peekTimer);
+  const peekToken = (v.matchId || "") + ":" + v.round + ":" + key;
+  S.peekToken = peekToken;
+  S.peekTimer = laterB(() => {
+    if (S.peekToken !== peekToken) return;
     S.peekVisible = false;
     const cur = currentView();
-    if (cur) renderGame(cur);
+    if (cur && cur.matchId === v.matchId) renderGame(cur);
     if (cur && cur.phase === "power" && cur.power && cur.power.stage === "viewing"
         && cur.turn === cur.mySeat && !S.demo) {
-      setTimeout(() => {
+      laterB(() => {
+        if (S.peekToken !== peekToken) return;
         const c2 = currentView();
         if (c2 && c2.phase === "power" && c2.power.stage === "viewing")
           applyMyAction({ type: "ackPowerPeek" });
-      }, 900);
+      }, 900, "peekTimers");
     }
-  }, PEEK_MS);
+  }, PEEK_MS, "peekTimers");
 }
 function handleEvent(v) {
+  if (v.turn === v.mySeat && v.phase === "turn" && S.wasMyTurn !== v.round + ":" + (v.lastEvent ? v.lastEvent.seq : 0)) {
+    S.wasMyTurn = v.round + ":" + (v.lastEvent ? v.lastEvent.seq : 0);
+    sndTurn();
+  }
   const e = v.lastEvent;
   if (!e || e.seq === S.lastToastSeq) return;
   const first = S.lastToastSeq === 0;
   S.lastToastSeq = e.seq;
   S.lastEventAt = Date.now();
   if (first || S.demo) return;
+  // Local stats (this device only), once per event.
+  if (e.seat === v.mySeat || e.kind === "roundEnd") {
+    const st = loadStats();
+    if (e.kind === "stickGood" && e.seat === v.mySeat) st.sticksGood++;
+    if (e.kind === "stickBad" && e.seat === v.mySeat) st.sticksBad++;
+    if (e.kind === "cambio" && e.seat === v.mySeat) st.cambios++;
+    if (e.kind === "roundEnd") {
+      st.rounds++;
+      const myScore = v.roundScores ? v.roundScores[v.mySeat] : null;
+      if (myScore !== null && myScore !== undefined) {
+        st.scoreSum += myScore;
+        if (st.bestRound === null || myScore < st.bestRound) st.bestRound = myScore;
+      }
+      if (e.caller === v.mySeat && !v.penalty) st.cambiosGood++;
+      if (v.phase === "matchEnd") {
+        st.games++;
+        if (v.winners && v.winners.includes(v.mySeat)) {
+          st.wins++; st.streak++;
+          if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+        } else st.streak = 0;
+      }
+    }
+    saveStats(st);
+  }
   if (e.kind === "cambio") { sndCambio(); haptic(30); }
   else if (e.kind === "stickGood") { sndGood(); haptic(20); }
   else if (e.kind === "stickBad") { sndBad(); haptic([40, 40, 40]);
     laterB(() => { const cur = currentView(); if (cur) renderGame(cur); }, 2300, "timers"); }
-  else if (["blindSwap", "kingSwap", "peek", "initPeek", "swap", "discard",
+  else if (e.kind === "peek" || e.kind === "blindSwap" || e.kind === "kingSwap") { sndPower(); haptic(15); }
+  else if (["initPeek", "swap", "discard",
             "takeDiscard", "draw", "stickClaim"].includes(e.kind)) sndCard();
   else if (e.kind === "roundEnd") {
     if (v.phase === "matchEnd" && v.winners.includes(v.mySeat)) sndWin();
@@ -1734,8 +2240,13 @@ function sync() {
     S.lastDiscardSeq = g.discardSeq;
     // Window starts when the flying discard lands (reset in anim queue).
     S.discardChangedAt = Date.now() + (reducedMotion() ? 0 : 700);
+    S.stickSchedSeq = -1;
     scheduleRobotSticks();
   }
+  const allowedNow = stickAllowed(g);
+  if (allowedNow && !S.lastStickAllowed) scheduleRobotSticks(true);
+  S.lastStickAllowed = allowedNow;
+  armTurnTimer();
   if (g.stickClaim && !S.claimExpiresAt)
     S.claimExpiresAt = Date.now() + CLAIM_MS + (S.animating ? 900 : 0);
   if (!g.stickClaim) S.claimExpiresAt = 0;
@@ -1781,14 +2292,21 @@ function schedule() {
     return;
   }
   if (g.phase === "peek") {
+    // Concurrent independent deadlines in their own bucket: schedule()
+    // clearing "timers" on every event must not restart robot peeks.
     g.names.forEach((_, s) => {
       if (!g.isAI[s] || g.peekAcked[s]) return;
-      if (!g.peekShown[s])
-        laterB(() => { if (S.g === g) { showInitialPeek(g, s); sync(); } },
-          750 + s * 300, "timers");
-      else
-        laterB(() => { if (S.g === g) { ackPeek(g, s); sync(); } },
-          1650, "timers");
+      const base = g.matchId + ":" + g.round + ":" + s;
+      if (!S.robotPeekScheduled[base + ":show"]) {
+        S.robotPeekScheduled[base + ":show"] = 1;
+        laterB(() => { if (S.g === g && !g.peekShown[s]) { showInitialPeek(g, s); sync(); } },
+          500 + s * 220, "robotPeekTimers");
+      }
+      if (!S.robotPeekScheduled[base + ":ack"]) {
+        S.robotPeekScheduled[base + ":ack"] = 1;
+        laterB(() => { if (S.g === g && g.peekShown[s] && !g.peekAcked[s]) { ackPeek(g, s); sync(); } },
+          1900 + s * 220, "robotPeekTimers");
+      }
     });
     return;
   }
@@ -1806,17 +2324,71 @@ function schedule() {
         if (a) { applyAction(g, seat, a, Math.random); sync(); }
       }, delay, "timers");
     } else if (g.phase === "turn" && g.turn === 0) {
-      const left = S.discardChangedAt + STICK_LOCK_MS - Date.now();
+      const left = S.discardChangedAt + stickLockMs(currentView()) - Date.now();
       if (left > 0) laterB(() => { const cur = currentView(); if (cur) renderGame(cur); },
         left + 30, "timers");
     }
   }
 }
-function scheduleRobotSticks() {
+function armTurnTimer() {
   const g = S.g;
-  clearBucket("stickTimers");
+  if (!g || S.mode !== "host" || S.demo) { S.turnDeadline = 0; return; }
+  const limit = (g.rules && g.rules.turnTimerSec) || 0;
+  if (!limit || g.phase === "roundEnd" || g.phase === "matchEnd") {
+    S.turnDeadline = 0; S.turnTimerKey = null; return;
+  }
+  // Who must act: peek phase = first unacked human; else turn seat.
+  let actor = g.turn;
+  if (g.phase === "peek") {
+    actor = g.names.findIndex((_, s) => !g.isAI[s] && !g.peekAcked[s]);
+    if (actor < 0) { S.turnDeadline = 0; return; }
+  }
+  if (g.isAI[actor]) { S.turnDeadline = 0; S.turnTimerKey = null; return; }
+  const key = [g.matchId, g.round, g.phase, actor, g.eventSeq].join("|");
+  if (key === S.turnTimerKey) return;
+  S.turnTimerKey = key;
+  S.turnDeadline = Date.now() + limit * 1000;
+  S.turnActor = actor;
+  clearBucket("turnTimers");
+  if (limit > 12) laterB(() => {
+    if (S.turnTimerKey !== key) return;
+    const msg = g.names[actor] + ": 10 seconds left";
+    toast(msg); broadcastNotice(msg);
+  }, (limit - 10) * 1000, "turnTimers");
+  laterB(() => {
+    if (S.turnTimerKey !== key || S.g !== g) return;
+    // Temporary robot takeover for this decision only.
+    toast(g.names[actor] + " timed out — robot played the turn");
+    broadcastNotice(g.names[actor] + " timed out — robot played the turn");
+    let guard = 0;
+    while (guard++ < 8) {
+      if (g.phase === "peek") {
+        if (!g.peekShown[actor]) showInitialPeek(g, actor);
+        ackPeek(g, actor); break;
+      }
+      if (g.turn !== actor) break;
+      const a = aiAction(g, actor, Math.random);
+      if (!a) break;
+      const wasPhase = g.phase;
+      if (!applyAction(g, actor, a, Math.random).ok) break;
+      if (g.turn !== actor || (wasPhase === "turn" && g.phase === "turn")) break;
+    }
+    S.turnTimerKey = null; S.turnDeadline = 0; S.schedKey = null;
+    sync();
+  }, limit * 1000, "turnTimers");
+}
+function broadcastNotice(text) {
+  if (S.mode !== "host") return;
+  S.seats.forEach(p => { if (p.conn && p.conn.open) {
+    try { p.conn.send({ type: "notice", text }); } catch (e) {} } });
+}
+function scheduleRobotSticks(force) {
+  const g = S.g;
   if (!g || S.demo || !stickAllowed(g)) return;
   const seq = g.discardSeq;
+  if (!force && S.stickSchedSeq === seq) return;
+  S.stickSchedSeq = seq;
+  clearBucket("stickTimers");
   const base = { easy: 2600, medium: 1800, hard: 1150 }[g.difficulty] || 1800;
   for (let s = 0; s < g.playerCount; s++) {
     if (!g.isAI[s]) continue;
@@ -1835,14 +2407,23 @@ function scheduleRobotSticks() {
         sync();
       }, 420, "stickTimers");
     };
-    laterB(attemptStick, base + 650 + Math.random() * 500, "stickTimers");
+    const pers = (g.personalities || [])[s];
+    const persMult = pers === "aggressive" ? 0.65 : pers === "cautious" ? 1.4 : 1;
+    laterB(attemptStick, (base + 650 + Math.random() * 500) * persMult, "stickTimers");
   }
+}
+function actionContext() {
+  const v = currentView();
+  return v ? { matchId: v.matchId, round: v.round, turn: v.turn,
+    phase: v.phase, discardSeq: v.discardSeq,
+    eventSeq: v.lastEvent ? v.lastEvent.seq : 0 } : null;
 }
 function applyMyAction(action) {
   unlockAudio();
   if (action.type === "showPeek") S.justShowed = true;
   if (S.animating && !["stickClaim", "showPeek", "ackPeek"].includes(action.type)) {
-    S.pendingAction = action; // run it the moment the animation lands
+    if (S.pendingAction) { toast("Wait for the current move to finish"); return; }
+    S.pendingAction = { action, ctx: actionContext() };
     return;
   }
   if (S.mode === "guest") {
@@ -1853,9 +2434,10 @@ function applyMyAction(action) {
   if (!S.g) return;
   if ((action.type === "drawDeck" || action.type === "takeDiscard" ||
        action.type === "callCambio") &&
-      Date.now() - S.discardChangedAt < STICK_LOCK_MS - 100 &&
+      Date.now() - S.discardChangedAt < stickLockMs(currentView()) - 100 &&
       S.g.phase === "turn") return; // stick window still open
   const r = applyAction(S.g, 0, action, Math.random);
+  if (!r.ok) { toast(r.error || "That move is not available"); return; }
   if (r.ok) {
     if (action.type === "stickClaim") S.claimExpiresAt = Date.now() + CLAIM_MS;
     if (action.type === "stickPick" || action.type === "stickCancel")
@@ -1865,7 +2447,7 @@ function applyMyAction(action) {
   }
 }
 function startSolo(resume) {
-  clearTimers(); clearBucket("stickTimers"); teardownPeer();
+  newConnSession(); clearAllGameTimers(); teardownPeer();
   let g;
   if (resume) {
     const saved = store.get("cambio-solo-save", null);
@@ -1875,11 +2457,18 @@ function startSolo(resume) {
     if (!g.peekShown) // pre-update save: peek was auto-shown back then
       g.peekShown = g.names.map((_, s) => !!g.peekAcked[s] || g.phase !== "peek");
     if (!g.history) g.history = [];
+    if (!g.matchId) g.matchId = "resumed-" + (saved.savedAt || Date.now());
+    if (!g.rules) g.rules = Object.assign({}, DEFAULT_RULES);
+    if (!g.personalities) g.personalities = g.names.map(() => "balanced");
+    if (!g.roundWinners) g.roundWinners = null;
   } else {
     const name = (SETTINGS.name || "").trim() || "You";
     const names = [name, ...ROBOT_NAMES.slice(0, SETTINGS.players - 1)];
     g = createGame({ names, isAI: names.map((_, i) => i > 0),
-      difficulty: SETTINGS.difficulty, mode: SETTINGS.matchMode });
+      difficulty: SETTINGS.difficulty, mode: SETTINGS.matchMode,
+      rules: houseRules(),
+      personalities: names.map((_, i) => i === 0 ? "balanced"
+        : PERSONALITIES[(i - 1) % PERSONALITIES.length]) });
   }
   S = Object.assign(S, { mode: "solo", g, seats: [], code: "", demo: false,
     schedKey: null, lastDiscardSeq: -1, claimExpiresAt: 0, peekKey: null,
@@ -1893,8 +2482,10 @@ function newMatch() {
   if (S.mode === "solo") { store.del("cambio-solo-save"); startSolo(false); return; }
   if (S.mode === "host" && S.g) {
     const g = S.g;
+    clearAllGameTimers();
     S.g = createGame({ names: g.names, isAI: g.isAI,
-      difficulty: g.difficulty, mode: g.mode });
+      difficulty: g.difficulty, mode: g.mode, rules: g.rules,
+      personalities: g.personalities });
     S.schedKey = null; S.lastDiscardSeq = -1; S.peekKey = null; S.lastToastSeq = 0;
     S.peekVisible = false; resetAnimState(0);
     sync();
@@ -1933,68 +2524,108 @@ async function peerOptions(relayOnly) {
   return { debug: 0, config };
 }
 function teardownPeer() {
+  (S.netTimers || []).forEach(clearTimeout); S.netTimers = [];
+  if (S.hostConn) { try { S.hostConn.close(); } catch (e) {} S.hostConn = null; }
+  (S.seats || []).forEach(p => { if (p.conn) { try { p.conn.close(); } catch (e) {} p.conn = null; } });
   if (S.peer) { try { S.peer.destroy(); } catch (e) {} S.peer = null; }
-  S.hostConn = null;
 }
 function genCode() {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
 }
 const cleanName = n => String(n || "Player").trim().slice(0, 16) || "Player";
+function seatStates() {
+  return S.seats.map((p, i) => p.state ||
+    (i === 0 ? "connected" : p.isAI ? "robot" : p.conn ? "connected" : "disconnected"));
+}
 function broadcastViews() {
   if (S.mode !== "host" || !S.g) return;
   S.seats.forEach((p, i) => {
     if (p.conn && p.conn.open) {
-      try { p.conn.send({ type: "view", view: viewFor(S.g, i) }); } catch (e) {}
+      const view = viewFor(S.g, i);
+      view.seatStates = seatStates();
+      view.turnEndsInMs = S.turnDeadline
+        ? Math.max(0, S.turnDeadline - Date.now()) : 0;
+      view.turnActor = S.turnActor;
+      try { p.conn.send({ type: "view", view }); } catch (e) {}
     }
   });
 }
+function lobbyMeta() {
+  return { rules: houseRules(), mode: SETTINGS.matchMode,
+    difficulty: SETTINGS.difficulty, turnTimerSec: SETTINGS.turnTimerSec };
+}
 function broadcastLobby() {
-  const seats = S.seats.map(p => ({ id: p.id, name: p.name, isAI: p.isAI }));
+  const seats = S.seats.map(p => ({ id: p.id, name: p.name, isAI: p.isAI,
+    state: p.state || (p.isAI ? "robot" : "connected") }));
   S.seats.forEach(p => {
     if (p.conn && p.conn.open) {
-      try { p.conn.send({ type: "lobby", seats, code: S.code }); } catch (e) {}
+      try { p.conn.send({ type: "lobby", seats, code: S.code, meta: lobbyMeta() }); } catch (e) {}
     }
   });
 }
 function hostRoom(name) {
   if (!peerReady()) { renderHome("Multiplayer didn't load. Robots still work."); return; }
   if (!navigator.onLine) { renderHome("Rooms need internet. Solo vs robots works offline."); return; }
-  clearTimers(); clearBucket("stickTimers"); teardownPeer();
+  const session = newConnSession(); clearAllGameTimers(); teardownPeer();
   const code = genCode();
   S = Object.assign(S, { mode: "host", code, g: null, view: null, demo: false,
     schedKey: null, lastDiscardSeq: -1, lastToastSeq: 0, peekKey: null,
-    seats: [{ id: "host", name, isAI: false, conn: null }] });
+    seats: [{ id: "host", name, isAI: false, conn: null, state: "connected" }] });
   renderConnecting("Creating room…", "");
-  const mine = S;
   peerOptions().then(opts => {
-    if (S !== mine) return;
+    if (!sessionAlive(session)) return;
     const peer = new Peer(PEER_PREFIX + code, opts); S.peer = peer;
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
-    peer.on("open", () => { if (S === mine) renderLobby(); });
+    peer.on("disconnected", () => { if (sessionAlive(session)) try { peer.reconnect(); } catch (e) {} });
+    peer.on("open", () => { if (sessionAlive(session)) renderLobby(); });
     peer.on("connection", conn => {
-      conn.on("data", msg => hostOnMessage(conn, msg));
-      conn.on("close", () => hostOnDisconnect(conn));
+      if (!sessionAlive(session)) { try { conn.close(); } catch (e) {} return; }
+      conn.on("data", msg => { if (sessionAlive(session)) hostOnMessage(conn, msg); });
+      conn.on("close", () => { if (sessionAlive(session)) hostOnDisconnect(conn); });
       conn.on("error", () => {});
     });
     peer.on("error", err => {
-      if (err && err.type === "unavailable-id" && S === mine) { hostRoom(name); return; }
-      if (S === mine && !S.g) renderHome("Couldn't create a room. Try again.");
+      if (!sessionAlive(session)) return;
+      if (err && err.type === "unavailable-id") { hostRoom(name); return; }
+      if (!S.g) renderHome("Couldn't create a room. Try again.");
     });
   });
 }
 function hostOnMessage(conn, msg) {
   if (!msg || typeof msg !== "object") return;
   if (msg.type === "hello") {
+    // Reconnect reclaim: token issued at first join, seat held 45s.
+    if (msg.token) {
+      const idx = S.seats.findIndex(p => p.token && p.token === msg.token);
+      if (idx > 0) {
+        const seat = S.seats[idx];
+        seat.id = conn.peer; seat.conn = conn; seat.state = "connected";
+        seat.disconnectedAt = 0;
+        if (S.g) { seat.isAI = false; S.g.isAI[idx] = false; }
+        conn.send({ type: "welcome", code: S.code, token: seat.token,
+          meta: lobbyMeta(), seats: S.seats.map(p => ({ id: p.id, name: p.name, isAI: p.isAI })) });
+        if (S.g) {
+          toast(seat.name + " reconnected");
+          S.schedKey = null; sync();
+        } else { broadcastLobby(); renderLobby(); }
+        return;
+      }
+    }
     if (S.g) { conn.send({ type: "busy" }); return; }
     if (S.seats.length >= SETTINGS.roomSeats) { conn.send({ type: "full" }); return; }
     let seat = S.seats.find(p => p.id === conn.peer);
     if (!seat) {
-      seat = { id: conn.peer, name: cleanName(msg.name), isAI: false, conn };
+      let nm = cleanName(msg.name), base = nm, k = 2;
+      while (S.seats.some(p => p.name.toLowerCase() === nm.toLowerCase()))
+        nm = (base + " " + (k++)).slice(0, 16);
+      msg = Object.assign({}, msg, { name: nm });
+      seat = { id: conn.peer, name: cleanName(msg.name), isAI: false, conn,
+        state: "connected",
+        token: "t" + Math.random().toString(36).slice(2, 12) };
       S.seats.push(seat);
-    } else { seat.conn = conn; seat.name = cleanName(msg.name); }
-    conn.send({ type: "welcome", code: S.code,
-      seats: S.seats.map(p => ({ id: p.id, name: p.name, isAI: p.isAI })) });
+    } else { seat.conn = conn; seat.name = cleanName(msg.name); seat.state = "connected"; }
+    conn.send({ type: "welcome", code: S.code, token: seat.token,
+      meta: lobbyMeta(), seats: S.seats.map(p => ({ id: p.id, name: p.name, isAI: p.isAI })) });
     broadcastLobby();
     renderLobby();
     return;
@@ -2007,9 +2638,17 @@ function hostAction(seat, action) {
   if (action.type === "nextRound" || action.type === "newMatch") return; // host only
   if ((action.type === "drawDeck" || action.type === "takeDiscard" ||
        action.type === "callCambio") &&
-      Date.now() - S.discardChangedAt < STICK_LOCK_MS - 250 &&
+      Date.now() - S.discardChangedAt < stickLockMs(currentView()) - 250 &&
       S.g.phase === "turn") return; // stick window (small clock tolerance)
   const r = applyAction(S.g, seat, action, Math.random);
+  if (!r.ok) {
+    const p = S.seats[seat];
+    if (p && p.conn && p.conn.open) {
+      try { p.conn.send({ type: "reject", error: r.error ||
+        "That move is not available" }); } catch (e) {}
+    }
+    return;
+  }
   if (r.ok) {
     if (action.type === "stickClaim") S.claimExpiresAt = Date.now() + CLAIM_MS;
     if (action.type === "stickPick" || action.type === "stickCancel")
@@ -2026,15 +2665,24 @@ function hostOnDisconnect(conn) {
     if (S.mode === "host") renderLobby();
   } else {
     const seat = S.seats[idx];
-    seat.isAI = true; seat.conn = null;
+    seat.conn = null; seat.state = "reconnecting";
+    seat.disconnectedAt = Date.now();
     if (S.g) {
-      S.g.isAI[idx] = true;
+      seat.isAI = true; S.g.isAI[idx] = true; // temporary robot control
       if (S.g.stickClaim && S.g.stickClaim.seat === idx) {
         stickCancel(S.g, idx); S.claimExpiresAt = 0;
       }
-      toast(seat.name + " left — a robot took over.");
+      toast(seat.name + " disconnected — seat held 45s, robot covering.");
+      broadcastNotice(seat.name + " disconnected — seat held 45s.");
       S.schedKey = null;
       sync();
+      laterB(() => {
+        if (seat.state === "reconnecting" && !seat.conn) {
+          seat.state = "robot";
+          toast(seat.name + " didn't return — robot keeps the seat.");
+          if (S.g) sync();
+        }
+      }, 45000, "netTimers");
     }
   }
 }
@@ -2046,78 +2694,112 @@ function startRoomGame() {
     seats.push({ id: "robot" + r, name: ROBOT_NAMES[r++ % ROBOT_NAMES.length],
       isAI: true, conn: null });
   S.seats = seats;
+  seats.forEach((p, i) => { if (!p.state) p.state = p.isAI ? "robot" : "connected"; });
   S.g = createGame({ names: seats.map(p => p.name),
     isAI: seats.map(p => !!p.isAI),
-    difficulty: SETTINGS.difficulty, mode: SETTINGS.matchMode });
+    difficulty: SETTINGS.difficulty, mode: SETTINGS.matchMode,
+    rules: houseRules(),
+    personalities: seats.map((_, i) => i === 0 ? "balanced"
+      : PERSONALITIES[(i - 1) % PERSONALITIES.length]) });
   S.schedKey = null; S.lastDiscardSeq = -1; S.peekKey = null; S.lastToastSeq = 0;
   S.peekVisible = false; resetAnimState(0);
   sync();
 }
-function joinRoom(name, code) {
+function joinRoom(name, code, opts) {
+  opts = opts || {};
   if (!peerReady()) { renderHome("Multiplayer didn't load. Robots still work."); return; }
   if (!navigator.onLine) { renderHome("Rooms need internet. Solo vs robots works offline."); return; }
-  clearTimers(); clearBucket("stickTimers"); teardownPeer();
-  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
-  if (code.length < 4) { renderHome("Enter the room code."); return; }
-  S = Object.assign(S, { mode: "guest", code, seats: [], view: null, g: null,
-    leaving: false, demo: false, lastToastSeq: 0, peekKey: null,
+  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 5) {
+    renderHome("Room codes are exactly 5 characters — check the code and try again.");
+    return;
+  }
+  const session = newConnSession();
+  if (!opts.reconnect) { clearAllGameTimers(); resetAnimState(0); }
+  teardownPeer();
+  const savedTok = store.get("cambio-reconnect", null);
+  const token = opts.token || (savedTok && savedTok.code === code ? savedTok.token : null);
+  S = Object.assign(S, { mode: "guest", code,
+    seats: opts.reconnect ? S.seats : [], view: opts.reconnect ? S.view : null,
+    g: null, leaving: false, demo: false,
+    lastToastSeq: opts.reconnect ? S.lastToastSeq : 0,
+    peekKey: opts.reconnect ? S.peekKey : null,
     peekVisible: false, justShowed: false,
-    lastDiscardSeq: -1, claimExpiresAt: 0 });
-  resetAnimState(0);
-  renderConnecting("Joining " + code + "…", "");
-  const mine = S;
+    lastDiscardSeq: opts.reconnect ? S.lastDiscardSeq : -1, claimExpiresAt: 0 });
+  renderConnecting(opts.reconnect ? "Reconnecting…" : "Joining " + code + "…", "");
   let joined = false, relayTried = false;
+  const netLater = (fn, ms) => laterB(fn, ms, "netTimers");
   const fail = () => {
-    if (S === mine && !joined) renderHome(
+    if (sessionAlive(session) && !joined) renderHome(
       "Couldn't connect to room " + code + ". Check the code, make sure the host's tab is open, " +
       "and try again — a VPN or strict work/school Wi-Fi can block it.");
   };
-  const failTimer = setTimeout(fail, 34000);
+  netLater(fail, 34000);
   const startAttempt = relayOnly => {
-    peerOptions(relayOnly).then(opts => {
-      if (S !== mine || joined) return;
-      const peer = new Peer(opts); S.peer = peer;
-      setTimeout(() => {
-        if (S === mine && !joined && !relayTried) {
+    peerOptions(relayOnly).then(opts2 => {
+      if (!sessionAlive(session) || joined) return;
+      const peer = new Peer(opts2); S.peer = peer;
+      netLater(() => {
+        if (sessionAlive(session) && !joined && !relayTried) {
           relayTried = true;
           renderConnecting("Joining " + code + "…", "Trying relay connection…");
           try { peer.destroy(); } catch (e) {}
           startAttempt(true);
         }
       }, 9000);
-      peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+      peer.on("disconnected", () => {
+        if (sessionAlive(session)) try { peer.reconnect(); } catch (e) {}
+      });
       peer.on("open", () => {
+        if (!sessionAlive(session)) return;
         let tries = 0;
         const attempt = () => {
+          if (!sessionAlive(session) || joined) return;
           tries++;
           const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
           S.hostConn = conn;
-          const retryTimer = setTimeout(() => {
-            if (S === mine && !joined && tries < 2) { try { conn.close(); } catch (e) {} attempt(); }
+          netLater(() => {
+            if (sessionAlive(session) && !joined && tries < 2) {
+              try { conn.close(); } catch (e) {} attempt();
+            }
           }, 7000);
-          conn.on("open", () => conn.send({ type: "hello", name }));
+          conn.on("open", () => {
+            if (sessionAlive(session))
+              conn.send({ type: "hello", name, token });
+          });
           conn.on("data", msg => {
+            if (!sessionAlive(session)) return;
             if (msg && (msg.type === "welcome" || msg.type === "busy" || msg.type === "full")) {
-              joined = true; clearTimeout(failTimer); clearTimeout(retryTimer);
+              joined = true;
+              clearBucket("netTimers");
+              if (msg.token)
+                store.set("cambio-reconnect", { code, token: msg.token, name });
             }
             guestOnMessage(msg);
           });
           conn.on("iceStateChanged", st => {
-            if (st === "failed" && S === mine && !joined && tries < 2) {
-              clearTimeout(retryTimer); try { conn.close(); } catch (e) {} attempt();
-            }
+            if (st === "failed" && sessionAlive(session) && !joined && tries < 2)
+              attempt();
           });
           conn.on("close", () => {
-            if (S === mine && joined && !S.leaving && S.mode === "guest")
-              renderHome("Host left. Room closed.");
+            if (!sessionAlive(session) || S.leaving || S.mode !== "guest") return;
+            if (joined && S.view) {
+              // Brief interruption: try to reclaim seat within grace period.
+              toast("Connection lost — reconnecting…");
+              const tok = (store.get("cambio-reconnect", {}) || {}).token;
+              netLater(() => {
+                if (!S.leaving && S.mode === "guest")
+                  joinRoom(name, code, { reconnect: true, token: tok });
+              }, 1200);
+            } else if (joined) renderHome("Host left. Room closed.");
           });
           conn.on("error", () => {});
         };
         attempt();
       });
       peer.on("error", err => {
-        if (S === mine && !joined && err && err.type === "peer-unavailable") {
-          clearTimeout(failTimer);
+        if (sessionAlive(session) && !joined && err && err.type === "peer-unavailable") {
+          clearBucket("netTimers");
           renderHome("No room with code " + code + " — check the code, and that the host's tab is open.");
         }
       });
@@ -2127,11 +2809,23 @@ function joinRoom(name, code) {
 }
 function guestOnMessage(msg) {
   if (!msg || typeof msg !== "object" || S.mode !== "guest") return;
+  if (msg.type === "reject") { toast(msg.error || "That move is not available"); return; }
+  if (msg.type === "notice") { toast(msg.text); return; }
   if (msg.type === "welcome" || msg.type === "lobby") {
     S.seats = msg.seats; S.code = msg.code || S.code;
+    if (msg.meta) S.lobbyMeta = msg.meta;
     if (!S.view) renderLobby();
   } else if (msg.type === "view") {
     const v = msg.view;
+    if (v.matchId && S.guestMatchId && v.matchId !== S.guestMatchId) {
+      // New match (rematch): reset all animation/history/timer state so
+      // the host's restarted event sequence is not ignored.
+      clearBucket("peekTimers"); clearBucket("timers");
+      resetAnimState(0);
+      S.lastToastSeq = 0; S.peekKey = null; S.peekVisible = false;
+      S.lastDiscardSeq = -1; S.claimExpiresAt = 0; S.showHistory = false;
+    }
+    if (v.matchId) S.guestMatchId = v.matchId;
     if (v.discardSeq !== S.lastDiscardSeq) {
       S.lastDiscardSeq = v.discardSeq;
       S.discardChangedAt = Date.now() + (reducedMotion() ? 0 : 700);
@@ -2155,12 +2849,12 @@ function guestOnMessage(msg) {
       }, 120, "timers");
     }
     if (v.phase === "turn" && v.turn === v.mySeat) {
-      const left = S.discardChangedAt + STICK_LOCK_MS - Date.now();
+      const left = S.discardChangedAt + stickLockMs(currentView()) - Date.now();
       if (left > 0) laterB(() => { if (S.view) renderGame(S.view); }, left + 30, "timers");
     }
   } else if (msg.type === "busy") {
     S.leaving = true; teardownPeer();
-    renderHome("That game already started. Ask the host for a new room.");
+    renderHome("That game already started and this device has no seat to reclaim. Ask the host for a new room.");
   } else if (msg.type === "full") {
     S.leaving = true; teardownPeer();
     renderHome("That room is full.");
@@ -2196,9 +2890,9 @@ async function runDiagnostics() {
   el.textContent = lines.join("\n");
 }
 function leaveToHome() {
-  clearTimers(); clearBucket("stickTimers");
+  newConnSession(); clearAllGameTimers();
   resetAnimState(0); S.peekVisible = false;
-  S.leaving = true;
+  S.leaving = true; S.guestMatchId = null;
   teardownPeer();
   S = Object.assign(S, { mode: "home", g: null, view: null, seats: [],
     schedKey: null, demo: false });
@@ -2206,6 +2900,12 @@ function leaveToHome() {
   renderHome();
 }
 
+function preserveForm() {
+  const name = $("#name"), code = $("#joincode");
+  if (name) SETTINGS.name = name.value.trim().slice(0, 16);
+  if (code) S.formCode = code.value;
+  saveSettings();
+}
 /* --- input --- */
 document.addEventListener("pointerdown", unlockAudio, { passive: true });
 document.addEventListener("contextmenu", e => {
@@ -2214,14 +2914,24 @@ document.addEventListener("contextmenu", e => {
 document.addEventListener("click", e => {
   const seg = e.target.closest("[data-seg]");
   if (seg) {
+    preserveForm();
     const name = seg.dataset.seg, val = seg.dataset.val;
-    if (name === "players" || name === "roomSeats") SETTINGS[name] = parseInt(val, 10);
+    if (["players", "roomSeats", "avatarColor", "turnTimerSec"].includes(name))
+      SETTINGS[name] = parseInt(val, 10);
+    else if (name.startsWith("house:"))
+      SETTINGS.house[name.slice(6)] = parseInt(val, 10);
+    else if (name.startsWith("power:"))
+      SETTINGS.house.powers[name.slice(6)] = val === "1";
     else if (name === "dark") { SETTINGS.dark = val === "1";
       document.body.classList.toggle("dark", SETTINGS.dark); }
+    else if (name === "muted") SETTINGS.muted = val === "1";
+    else if (name === "haptics") SETTINGS.haptics = val === "1";
     else SETTINGS[name] = val;
     saveSettings();
-    seg.parentElement.querySelectorAll("button").forEach(b =>
-      b.classList.toggle("on", b === seg));
+    seg.parentElement.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b === seg);
+      b.setAttribute("aria-pressed", String(b === seg));
+    });
     return;
   }
   const slotBtn = e.target.closest("[data-slot-seat]");
@@ -2250,26 +2960,95 @@ document.addEventListener("click", e => {
     saveSettings();
     return (SETTINGS.name || "You");
   };
-  if (a === "mute") { SETTINGS.muted = !SETTINGS.muted; saveSettings();
-    const v = currentView();
-    if (v && S.mode !== "home") renderGame(v); else if (S.mode === "home") renderHome();
-    else if (S.seats.length) renderLobby(); }
+  if (a === "mute") {
+    preserveForm();
+    SETTINGS.muted = !SETTINGS.muted; saveSettings();
+    // Update only the icon: re-rendering cleared name/code inputs.
+    btn.setAttribute("aria-label", SETTINGS.muted ? "Unmute sound" : "Mute sound");
+    btn.innerHTML = SETTINGS.muted
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4zM16 9l6 6M22 9l-6 6"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    if (!SETTINGS.muted) { unlockAudio(); sndCard(); }
+  }
   else if (a === "help") showHelp();
+  else if (a === "quickRef") showQuickRef();
+  else if (a === "tutorial") showTutorial(0);
+  else if (a === "tutorialNext") showTutorial((S.tutorialStep || 0) + 1);
+  else if (a === "tutorialPrev") showTutorial((S.tutorialStep || 0) - 1);
+  else if (a === "tutorialDone") { closeModal(); nameVal(); startSolo(false); }
+  else if (a === "skipReveal") { S.hideRevealSeq = true;
+    const v = currentView(); if (v) renderGame(v); }
   else if (a === "closeModal") { if (e.target === btn || btn.tagName === "BUTTON") closeModal(); }
-  else if (a === "leave") leaveToHome();
-  else if (a === "solo") { nameVal(); startSolo(false); }
+  else if (a === "leave") {
+    if (S.mode === "home") return;
+    const hostWarn = S.mode === "host"
+      ? " You are the host — leaving closes the room and disconnects everyone." : "";
+    const saveNote = S.mode === "solo"
+      ? " Your solo game is saved and can be resumed." : "";
+    confirmDialog("Leave this game?", "Leave now?" + hostWarn + saveNote,
+      "Leave game", "confirmLeave");
+  }
+  else if (a === "confirmLeave") { closeModal(); leaveToHome(); }
+  else if (a === "solo") {
+    nameVal();
+    const saved = store.get("cambio-solo-save", null);
+    if (saved && saved.g && !saved.g.matchOver) {
+      confirmDialog("Replace saved game?",
+        `A saved game exists: round ${saved.g.round}, ${saved.g.playerCount} players, ` +
+        `${esc(saved.g.difficulty || "medium")} robots, saved ` +
+        `${saved.savedAt ? new Date(saved.savedAt).toLocaleString() : "earlier"}. ` +
+        `Starting a new game overwrites it.`,
+        "Overwrite and play", "confirmSolo");
+    } else startSolo(false);
+  }
+  else if (a === "confirmSolo") { closeModal(); store.del("cambio-solo-save"); startSolo(false); }
   else if (a === "resume") startSolo(true);
-  else if (a === "discardSave") { store.del("cambio-solo-save"); renderHome(); }
+  else if (a === "discardSave")
+    confirmDialog("Discard saved game?", "The saved solo game will be deleted.",
+      "Discard", "confirmDiscardSave");
+  else if (a === "confirmDiscardSave") { closeModal(); store.del("cambio-solo-save"); renderHome(); }
   else if (a === "host") hostRoom(nameVal());
-  else if (a === "join") joinRoom(nameVal(), ($("#joincode") || {}).value);
+  else if (a === "join") {
+    const raw = (($("#joincode") || {}).value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const err = $("#codeerr");
+    if (raw.length !== 5) {
+      if (err) { err.hidden = false;
+        err.textContent = "Room codes are exactly 5 characters (you entered " + raw.length + ")."; }
+      const input = $("#joincode"); if (input) input.focus();
+      return;
+    }
+    if (err) err.hidden = true;
+    joinRoom(nameVal(), raw);
+  }
   else if (a === "startRoom") startRoomGame();
   else if (a === "diagnostics") runDiagnostics();
   else if (a === "copyLink") {
+    const link = btn.dataset.link;
+    if (navigator.clipboard) navigator.clipboard.writeText(link)
+      .then(() => toast("Invite link copied")).catch(() => toast(link));
+    else toast(link);
+  }
+  else if (a === "shareLink") {
     const link = btn.dataset.link;
     if (navigator.share) navigator.share({ title: "Cambio", url: link }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(link)
       .then(() => toast("Invite link copied")).catch(() => toast(link));
     else toast(link);
+  }
+  else if (a === "removeSeat") {
+    const idx = parseInt(btn.dataset.seat, 10);
+    const seat = S.seats[idx];
+    if (seat) {
+      if (seat.conn) { try { seat.conn.send({ type: "full" }); seat.conn.close(); } catch (e) {} }
+      S.seats.splice(idx, 1);
+      broadcastLobby(); renderLobby();
+    }
+  }
+  else if (a === "kickSeat") {
+    const idx = parseInt(btn.dataset.seat, 10);
+    const seat = S.seats[idx];
+    if (seat) { seat.state = "robot"; seat.token = null;
+      toast(seat.name + " replaced by a robot"); sync(); }
   }
   else if (a === "drawDeck") applyMyAction({ type: "drawDeck" });
   else if (a === "takeDiscard") applyMyAction({ type: "takeDiscard" });
@@ -2295,6 +3074,7 @@ document.addEventListener("click", e => {
   else if (a === "newMatch") newMatch();
 });
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#modal").innerHTML) { closeModal(); return; }
   if (e.key === "Enter" && e.target.id === "joincode")
     document.querySelector('[data-action="join"]').click();
 });
